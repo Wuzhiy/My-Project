@@ -1,0 +1,2168 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>采购计划单列表页 Demo</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%230EA5E9'/%3E%3Cpath d='M18 16h28v8H18zm0 14h20v6H18zm0 12h28v6H18z' fill='white'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../../../assets/styles/ui-foundation.css">
+  <style>
+    :root {
+      --page-bg: #f5f7fb;
+      --card-radius: 14px;
+      --card-shadow: 0 6px 24px rgba(15, 23, 42, 0.04);
+      --table-min-width: 1740px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at top right, rgba(14, 165, 233, 0.08), transparent 18%),
+        var(--page-bg);
+      color: var(--text-primary);
+      font-family: var(--font-family-base);
+    }
+
+    button,
+    input,
+    select {
+      font: inherit;
+    }
+
+    .page {
+      padding: 20px;
+    }
+
+    .page-header,
+    .header-copy,
+    .header-actions,
+    .filter-footer,
+    .tabs,
+    .list-toolbar,
+    .toolbar-left,
+    .toolbar-right,
+    .pager {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .page-header {
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+
+    body.is-embedded .page-header {
+      justify-content: flex-end;
+      margin-bottom: 10px;
+    }
+
+    .header-copy {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 4px;
+    }
+
+    body.is-embedded .header-copy {
+      display: none;
+    }
+
+    .header-actions {
+      justify-content: flex-end;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 24px;
+      line-height: 1.2;
+      letter-spacing: -0.01em;
+    }
+
+    .page-subtitle {
+      color: var(--text-secondary);
+      font-size: var(--font-size-13);
+    }
+
+    .feedback-banner {
+      display: none;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid rgba(14, 165, 233, 0.18);
+      background: rgba(240, 249, 255, 0.92);
+      color: #0f5481;
+      font-size: var(--font-size-13);
+      box-shadow: 0 6px 20px rgba(14, 165, 233, 0.08);
+    }
+
+    .feedback-banner.is-visible {
+      display: flex;
+    }
+
+    .feedback-banner.is-warning {
+      border-color: rgba(245, 158, 11, 0.22);
+      background: rgba(255, 251, 235, 0.96);
+      color: #9a6700;
+    }
+
+    .card {
+      background: var(--bg-container);
+      border: 1px solid rgba(226, 232, 240, 0.92);
+      border-radius: var(--card-radius);
+      box-shadow: var(--card-shadow);
+    }
+
+    .filter-card {
+      padding: 14px 14px 12px;
+      margin-bottom: 10px;
+    }
+
+    .filter-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+
+    .section-title {
+      margin: 0 0 12px;
+      font-size: 16px;
+    }
+
+    .filter-header .section-title {
+      margin-bottom: 0;
+    }
+
+    .filter-grid {
+      --filter-columns: 7;
+      --filter-columns-md: 4;
+      --filter-columns-sm: 1;
+    }
+
+    .field {
+      display: grid;
+      gap: 8px;
+    }
+
+    .field label {
+      color: var(--text-secondary);
+      font-size: var(--font-size-12);
+      font-weight: var(--font-weight-medium);
+    }
+
+    .ds-input,
+    .date-input {
+      width: 100%;
+      height: 36px;
+      padding: 0 12px;
+      border: 1px solid var(--border-default);
+      border-radius: 8px;
+      background: var(--bg-container);
+      color: var(--text-primary);
+      outline: none;
+      transition: 160ms ease;
+      font-size: var(--font-size-13);
+    }
+
+    .ds-select-trigger,
+    .ds-select-option {
+      font-size: var(--font-size-13);
+    }
+
+    .ds-input:focus,
+    .date-input:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px var(--focus-ring);
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      height: 36px;
+      padding: 0 12px;
+      border: 1px solid var(--border-default);
+      border-radius: 8px;
+      background: var(--bg-container);
+      font-size: var(--font-size-13);
+    }
+
+    .toggle {
+      position: relative;
+      width: 42px;
+      height: 24px;
+      border-radius: 999px;
+      background: var(--border-strong);
+      cursor: pointer;
+      transition: 160ms ease;
+      flex: 0 0 auto;
+    }
+
+    .toggle::after {
+      content: "";
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: white;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.2);
+      transition: 160ms ease;
+    }
+
+    .toggle.is-on {
+      background: rgba(14, 165, 233, 0.34);
+    }
+
+    .toggle.is-on::after {
+      left: 20px;
+      background: var(--primary);
+    }
+
+    .ds-checkbox-line {
+      min-height: 36px;
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+
+    .filter-footer {
+      justify-content: flex-end;
+      margin-top: 12px;
+    }
+
+    .ds-button-primary,
+    .ds-button-secondary,
+    .ghost-button,
+    .icon-button {
+      height: 36px;
+      border-radius: 8px;
+      padding: 0 14px;
+      border: 1px solid var(--border-default);
+      background: var(--bg-container);
+      color: var(--text-primary);
+      transition: 160ms ease;
+      font-size: var(--font-size-13);
+    }
+
+    .ds-button-primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+      box-shadow: 0 10px 18px rgba(14, 165, 233, 0.18);
+    }
+
+    .ds-button-primary:hover {
+      background: var(--primary-hover);
+      border-color: var(--primary-hover);
+    }
+
+    .ds-button-secondary:hover,
+    .ghost-button:hover,
+    .icon-button:hover {
+      background: var(--bg-subtle);
+    }
+
+    .icon-button {
+      width: 36px;
+      padding: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-secondary);
+    }
+
+    .middle-actions {
+      margin-bottom: 10px;
+    }
+
+    .middle-actions .header-actions {
+      justify-content: flex-start;
+      gap: 10px;
+    }
+
+    .action-dropdown {
+      position: relative;
+    }
+
+    .dropdown-menu {
+      position: absolute;
+      top: calc(100% + 8px);
+      left: 0;
+      min-width: 120px;
+      padding: 6px;
+      border: 1px solid var(--border-default);
+      border-radius: 10px;
+      background: var(--bg-container);
+      box-shadow: 0 12px 28px rgba(15, 23, 42, 0.08);
+      display: none;
+      z-index: 20;
+    }
+
+    .dropdown-menu.is-open {
+      display: block;
+    }
+
+    .dropdown-item {
+      width: 100%;
+      height: 34px;
+      border: none;
+      border-radius: 8px;
+      background: transparent;
+      color: var(--text-primary);
+      text-align: left;
+      padding: 0 10px;
+      font-size: var(--font-size-13);
+    }
+
+    .dropdown-item:hover {
+      background: var(--bg-subtle);
+    }
+
+    .list-card {
+      padding: 0;
+      overflow: hidden;
+    }
+
+    .tabs {
+      padding: 0 14px;
+      gap: 24px;
+      min-height: 48px;
+      border-bottom: 1px solid var(--border-default);
+      background: rgba(248, 250, 252, 0.56);
+    }
+
+    .tab-button {
+      position: relative;
+      padding: 15px 0 11px;
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: var(--font-size-13);
+      font-weight: var(--font-weight-medium);
+      cursor: pointer;
+    }
+
+    .tab-button.is-active {
+      color: var(--primary-active);
+    }
+
+    .tab-button.is-active::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 2px;
+      border-radius: 999px;
+      background: var(--primary);
+    }
+
+    .list-toolbar {
+      justify-content: space-between;
+      padding: 10px 14px 8px;
+    }
+
+    .toolbar-note {
+      color: var(--text-secondary);
+      font-size: var(--font-size-12);
+    }
+
+    .toolbar-chip {
+      height: 30px;
+      padding: 0 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border-default);
+      background: var(--bg-subtle);
+      color: var(--text-secondary);
+      font-size: var(--font-size-12);
+    }
+
+    .table-shell {
+      padding: 0 8px 0 14px;
+    }
+
+    .table-scroll {
+      position: relative;
+      overflow-x: auto;
+      overflow-y: hidden;
+      padding-bottom: 6px;
+      scrollbar-color: rgba(148, 163, 184, 0.78) rgba(226, 232, 240, 0.5);
+      scrollbar-width: thin;
+    }
+
+    .table-scroll::-webkit-scrollbar {
+      height: 12px;
+    }
+
+    .table-scroll::-webkit-scrollbar-track {
+      background: rgba(226, 232, 240, 0.56);
+      border-radius: 999px;
+    }
+
+    .table-scroll::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.82);
+      border-radius: 999px;
+      border: 2px solid rgba(226, 232, 240, 0.56);
+    }
+
+    table {
+      width: 100%;
+      min-width: var(--table-min-width);
+      border-collapse: separate;
+      border-spacing: 0;
+      table-layout: fixed;
+    }
+
+    thead {
+      background: #fbfcfe;
+    }
+
+    th,
+    td {
+      padding: 0 12px;
+      border-bottom: 1px solid #edf1f6;
+      text-align: left;
+      white-space: nowrap;
+      vertical-align: middle;
+    }
+
+    th {
+      height: 40px;
+      color: var(--text-secondary);
+      font-size: 12px;
+      font-weight: var(--font-weight-semibold);
+    }
+
+    td {
+      height: 48px;
+      font-size: 13px;
+      color: #273246;
+      background: var(--bg-container);
+    }
+
+    td.number,
+    th.number {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      font-family: var(--font-family-mono);
+    }
+
+    th[data-col="select"],
+    td[data-col="select"] {
+      position: sticky;
+      left: 0;
+      z-index: 4;
+    }
+
+    th[data-col="actions"],
+    td[data-col="actions"] {
+      position: sticky;
+      right: 0;
+      z-index: 4;
+    }
+
+    th[data-col="select"] {
+      background: #fbfcfe;
+      box-shadow: 1px 0 0 #edf1f6, 8px 0 14px rgba(15, 23, 42, 0.04);
+    }
+
+    td[data-col="select"] {
+      background: var(--bg-container);
+      box-shadow: 1px 0 0 #edf1f6, 8px 0 14px rgba(15, 23, 42, 0.03);
+    }
+
+    th[data-col="actions"] {
+      background: #fbfcfe;
+      box-shadow: -1px 0 0 #edf1f6, -8px 0 14px rgba(15, 23, 42, 0.04);
+    }
+
+    td[data-col="actions"] {
+      background: var(--bg-container);
+      box-shadow: -1px 0 0 #edf1f6, -8px 0 14px rgba(15, 23, 42, 0.03);
+    }
+
+    thead th[data-col="select"],
+    thead th[data-col="actions"] {
+      z-index: 6;
+    }
+
+    .row-checkbox {
+      width: 16px;
+      height: 16px;
+      border-radius: 4px;
+      border: 1px solid var(--border-strong);
+      background: #fff;
+      display: inline-block;
+      cursor: pointer;
+      position: relative;
+      transition: 120ms ease;
+    }
+
+    .row-checkbox.is-checked,
+    .row-checkbox.is-indeterminate {
+      background: var(--primary);
+      border-color: var(--primary);
+    }
+
+    .row-checkbox.is-checked::after {
+      content: "";
+      position: absolute;
+      left: 5px;
+      top: 2px;
+      width: 4px;
+      height: 8px;
+      border: solid #fff;
+      border-width: 0 2px 2px 0;
+      transform: rotate(45deg);
+    }
+
+    .row-checkbox.is-indeterminate::after {
+      content: "";
+      position: absolute;
+      left: 3px;
+      top: 6px;
+      width: 8px;
+      height: 2px;
+      border-radius: 999px;
+      background: #fff;
+    }
+
+    .cell-link {
+      color: #4b78ff;
+      text-decoration: none;
+      font-weight: var(--font-weight-semibold);
+    }
+
+    .operation-group {
+      display: inline-flex;
+      gap: 14px;
+    }
+
+    .op-link {
+      color: #4b78ff;
+      text-decoration: none;
+      font-weight: var(--font-weight-medium);
+    }
+
+    .ds-tag {
+      display: inline-flex;
+      align-items: center;
+      height: 24px;
+      padding: 0 var(--tag-padding-x);
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: var(--font-weight-medium);
+      border: 1px solid transparent;
+    }
+
+    .ds-tag.is-draft {
+      background: var(--bg-subtle);
+      color: #5d6b81;
+      border-color: var(--border-default);
+    }
+
+    .ds-tag.is-pending {
+      background: var(--warning-subtle);
+      color: var(--amber-700);
+      border-color: #fde68a;
+    }
+
+    .ds-tag.is-success {
+      background: var(--success-subtle);
+      color: var(--green-700);
+      border-color: #a7f3d0;
+    }
+
+    .ds-tag.is-danger {
+      background: #eef2f7;
+      color: #64748b;
+      border-color: #d8e0ea;
+    }
+
+    .status-cell {
+      display: inline-flex;
+      align-items: center;
+    }
+
+    .table-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+      padding: 12px 14px 14px;
+      color: var(--text-secondary);
+      font-size: var(--font-size-12);
+    }
+
+    .pager {
+      justify-content: flex-end;
+    }
+
+    .page-chip,
+    .page-size {
+      min-width: 34px;
+      height: 32px;
+      border-radius: 8px;
+      border: 1px solid var(--border-default);
+      background: #fff;
+      color: var(--text-secondary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 10px;
+      text-decoration: none;
+    }
+
+    .page-chip.is-current {
+      background: var(--primary-subtle);
+      border-color: rgba(14, 165, 233, 0.24);
+      color: var(--primary-active);
+    }
+
+    @media (max-width: 760px) {
+      .page {
+        padding: 16px;
+      }
+
+      h1 {
+        font-size: 28px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <section class="page-header">
+      <div class="header-copy">
+        <h1 id="pageTitle">采购计划列表</h1>
+        <div class="page-subtitle" id="pageSubtitle">高频查询、状态 Tab 切换、批量处理和计划跟踪统一在列表页完成。</div>
+      </div>
+      <div class="header-actions">
+        <button class="ds-button-secondary" id="openLabelConfig" type="button">字段配置</button>
+      </div>
+    </section>
+
+    <div class="feedback-banner" id="pageFeedback" role="status" aria-live="polite"></div>
+
+    <section class="card filter-card">
+      <div class="filter-header">
+        <h2 class="section-title" id="filterSectionTitle">查询筛选区</h2>
+        <button class="ghost-button" id="toggleFilterCollapse" type="button" aria-expanded="false" hidden>展开更多筛选</button>
+      </div>
+      <div class="filter-grid ds-filter-grid" style="--filter-columns: 7; --filter-columns-md: 4; --filter-columns-sm: 1;">
+        <div class="field is-span-2" data-filter-field="planNo">
+          <label for="planNo" id="labelPlanNo">采购单号</label>
+          <input class="ds-input" id="planNo" type="text" placeholder="请输入">
+        </div>
+        <div class="field" data-filter-field="bizType">
+          <label for="bizType" id="labelBizType">业务类型</label>
+          <div class="ds-select" data-custom-select>
+            <select class="ds-select-native" id="bizType"></select>
+            <button class="ds-select-trigger" type="button" aria-haspopup="listbox" aria-expanded="false">
+              <span class="ds-select-value is-placeholder">全部</span>
+              <span class="ds-select-caret" aria-hidden="true"></span>
+            </button>
+            <div class="ds-select-menu" role="listbox"></div>
+          </div>
+        </div>
+        <div class="field" data-filter-field="org">
+          <label for="org" id="labelOrg">采购组织</label>
+          <div class="ds-select" data-custom-select>
+            <select class="ds-select-native" id="org"></select>
+            <button class="ds-select-trigger" type="button" aria-haspopup="listbox" aria-expanded="false">
+              <span class="ds-select-value is-placeholder">请选择</span>
+              <span class="ds-select-caret" aria-hidden="true"></span>
+            </button>
+            <div class="ds-select-menu" role="listbox"></div>
+          </div>
+        </div>
+        <div class="field" data-filter-field="supplier">
+          <label for="supplier" id="labelSupplier">供应商</label>
+          <input class="ds-input" id="supplier" type="text" placeholder="请输入">
+        </div>
+        <div class="field" data-filter-field="createdDate">
+          <label for="createdDate" id="labelCreatedDate">创建日期</label>
+          <input class="date-input" id="createdDate" type="date">
+        </div>
+        <div class="field" data-filter-field="warehouse">
+          <label for="warehouse" id="labelWarehouse">收货仓库</label>
+          <div class="ds-select" data-custom-select>
+            <select class="ds-select-native" id="warehouse"></select>
+            <button class="ds-select-trigger" type="button" aria-haspopup="listbox" aria-expanded="false">
+              <span class="ds-select-value is-placeholder">请选择</span>
+              <span class="ds-select-caret" aria-hidden="true"></span>
+            </button>
+            <div class="ds-select-menu" role="listbox"></div>
+          </div>
+        </div>
+        <div class="field" data-filter-field="buyer">
+          <label for="buyer" id="labelBuyer">采购员</label>
+          <input class="ds-input" id="buyer" type="text" placeholder="请输入">
+        </div>
+        <div class="field" data-filter-field="externalNo">
+          <label for="externalNo" id="labelExternalNo">外部单号</label>
+          <input class="ds-input" id="externalNo" type="text" placeholder="请输入">
+        </div>
+        <div class="field" data-filter-field="source">
+          <label for="source" id="labelSource">来源渠道</label>
+          <div class="ds-select" data-custom-select>
+            <select class="ds-select-native" id="source"></select>
+            <button class="ds-select-trigger" type="button" aria-haspopup="listbox" aria-expanded="false">
+              <span class="ds-select-value is-placeholder">请选择</span>
+              <span class="ds-select-caret" aria-hidden="true"></span>
+            </button>
+            <div class="ds-select-menu" role="listbox"></div>
+          </div>
+        </div>
+        <div class="field" data-filter-field="onlyMine">
+          <label id="labelOnlyMine">仅看我的单据</label>
+          <div class="ds-checkbox-line" id="myOrderWrap" role="checkbox" aria-checked="false" tabindex="0">
+            <span class="ds-checkbox" id="myOrderCheckbox"></span>
+            <span id="labelOnlyMineHint">仅显示当前登录人创建或负责的采购计划</span>
+          </div>
+        </div>
+        <div class="field" data-filter-field="urgent">
+          <label id="labelUrgent">是否紧急</label>
+          <div class="toggle-row">
+            <div class="toggle" id="urgentToggle"></div>
+            <span id="labelUrgentHint">普通优先级</span>
+          </div>
+        </div>
+        <div class="field" data-filter-field="eta">
+          <label for="eta" id="labelEta">预计到货日期</label>
+          <input class="date-input" id="eta" type="date">
+        </div>
+      </div>
+      <div class="filter-footer">
+        <button class="ds-button-secondary" id="resetFilters" type="button">重置</button>
+        <button class="ds-button-primary" id="applyFilters" type="button">查询</button>
+      </div>
+    </section>
+
+    <section class="middle-actions">
+      <div class="header-actions">
+        <button class="ds-button-primary" id="createPurchasePlan" type="button">新增采购计划单</button>
+        <div class="action-dropdown">
+          <button class="ds-button-secondary" id="batchActionButton" type="button">批量操作</button>
+          <div class="dropdown-menu" id="batchActionMenu">
+            <button class="dropdown-item" type="button" data-batch-action="approve">审核</button>
+            <button class="dropdown-item" type="button" data-batch-action="import">导入</button>
+            <button class="dropdown-item" type="button" data-batch-action="export">导出</button>
+            <button class="dropdown-item" type="button" data-batch-action="print">打印</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card list-card">
+      <div class="tabs" id="statusTabs"></div>
+
+      <div class="list-toolbar">
+        <div class="toolbar-left">
+          <span class="toolbar-note" id="selectAllWrap"><span class="row-checkbox" id="selectAllCheckbox"></span> 全选</span>
+          <span class="toolbar-note" id="selectedCount">已选中 0 条</span>
+        </div>
+        <div class="toolbar-right">
+          <button class="icon-button" type="button">⇄</button>
+        </div>
+      </div>
+
+      <div class="table-shell">
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th style="width:46px;" id="tableHeadSelect" data-col="select">选择</th>
+                <th style="width:156px;" id="tableHeadPlanNo" data-col="planNo">采购计划单号</th>
+                <th style="width:124px;" id="tableHeadBizType" data-col="bizType">业务类型</th>
+                <th style="width:156px;" id="tableHeadStatus" data-col="status">状态</th>
+                <th style="width:260px;" id="tableHeadSupplier" data-col="supplier">供应商</th>
+                <th style="width:160px;" id="tableHeadOrg" data-col="org">采购组织</th>
+                <th style="width:150px;" id="tableHeadWarehouse" data-col="warehouse">收货仓库</th>
+                <th style="width:138px;" class="number" id="tableHeadAmount" data-col="amount">金额合计</th>
+                <th style="width:116px;" id="tableHeadProgress" data-col="progress">下推 / 入库</th>
+                <th style="width:180px;" id="tableHeadCreatedAt" data-col="createdAt">创建时间</th>
+                <th style="width:120px;" id="tableHeadBuyer" data-col="buyer">采购员</th>
+                <th style="width:150px;" id="tableHeadSource" data-col="source">来源渠道</th>
+                <th style="width:160px;" id="tableHeadEta" data-col="eta">预计到货日期</th>
+                <th style="width:180px;" id="tableHeadExternalNo" data-col="externalNo">外部单号</th>
+                <th style="width:180px;" id="tableHeadActions" data-col="actions">操作</th>
+              </tr>
+            </thead>
+            <tbody id="tableBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="table-footer">
+        <div>共 <span id="totalCount">0</span> 条</div>
+        <div class="pager">
+          <span>每页</span>
+          <span class="page-size">20条</span>
+          <a class="page-chip is-current" href="#">1</a>
+          <a class="page-chip" href="#">2</a>
+          <a class="page-chip" href="#">3</a>
+          <span>...</span>
+          <a class="page-chip" href="#">16</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="../../../assets/scripts/list-page-config-runtime.js"></script>
+  <script src="../../../assets/scripts/page-config-helper.js"></script>
+  <script src="../../../assets/scripts/page-feedback-helper.js"></script>
+  <script src="../../../assets/scripts/filter-layout-config-helper.js"></script>
+  <script src="../../../assets/scripts/filter-collapse-helper.js"></script>
+  <script>
+    const legacyLabelStorageKey = "purchase-plan-label-config-v1";
+    const legacyPageConfigStorageKey = "purchase-plan-page-config-v2";
+    const pageConfigStorageKey = "purchase-plan-page-config-v3";
+    const pendingRowsStorageKey = "purchase-plan-created-items-v1";
+    const uiStateStorageKey = "purchase-plan-ui-state-v1";
+    const defaultLabels = {
+      pageTitle: "采购计划单列表",
+      pageSubtitle: "采购计划单的状态跟进、审核协同和批量处理统一在工作台完成。",
+      filterSectionTitle: "查询筛选区",
+      planNo: "采购计划单号",
+      bizType: "业务类型",
+      org: "采购组织",
+      supplier: "供应商",
+      createdDate: "创建日期",
+      warehouse: "收货仓库",
+      buyer: "采购员",
+      externalNo: "外部单号",
+      source: "来源渠道",
+      onlyMine: "仅看我的单据",
+      onlyMineHint: "仅显示当前登录人创建或负责的采购计划单",
+      urgent: "是否紧急",
+      urgentHint: "普通优先级",
+      eta: "预计到货日期",
+      tableSelect: "选择",
+      tablePlanNo: "采购计划单号",
+      tableBizType: "业务类型",
+      tableStatus: "状态",
+      tableSupplier: "供应商",
+      tableOrg: "采购组织",
+      tableWarehouse: "收货仓库",
+      tableAmount: "金额合计",
+      tableProgress: "下推 / 入库",
+      tableCreatedAt: "创建时间",
+      tableBuyer: "采购员",
+      tableSource: "来源渠道",
+      tableEta: "预计到货日期",
+      tableExternalNo: "外部单号",
+      tableActions: "操作"
+    };
+
+    const defaultColumnVisibility = {
+      select: true,
+      planNo: true,
+      bizType: true,
+      status: true,
+      supplier: true,
+      org: true,
+      warehouse: true,
+      amount: true,
+      progress: true,
+      createdAt: true,
+      buyer: true,
+      source: true,
+      eta: true,
+      externalNo: true,
+      actions: true
+    };
+
+    const columnConfigFields = [
+      { key: "select", label: "选择列" },
+      { key: "planNo", label: "采购计划单号列" },
+      { key: "bizType", label: "业务类型列" },
+      { key: "status", label: "状态列" },
+      { key: "supplier", label: "供应商列" },
+      { key: "org", label: "采购组织列" },
+      { key: "warehouse", label: "收货仓库列" },
+      { key: "amount", label: "金额合计列" },
+      { key: "progress", label: "下推 / 入库列" },
+      { key: "createdAt", label: "创建时间列" },
+      { key: "buyer", label: "采购员列" },
+      { key: "source", label: "来源渠道列" },
+      { key: "eta", label: "预计到货日期列" },
+      { key: "externalNo", label: "外部单号列" },
+      { key: "actions", label: "操作列" }
+    ];
+
+    const defaultCellTexts = {
+      statusDraft: "草稿",
+      statusPendingApproval: "待审核",
+      statusConfirmed: "已确认",
+      statusCancelled: "已取消",
+      statusRejected: "已驳回",
+      actionDetail: "详情",
+      actionEdit: "编辑",
+      actionMore: "更多",
+      emptyTable: "当前筛选条件下没有采购计划单。"
+    };
+
+    const cellTextConfigFields = [
+      { key: "statusDraft", label: "状态：草稿" },
+      { key: "statusPendingApproval", label: "状态：待审核" },
+      { key: "statusConfirmed", label: "状态：已确认" },
+      { key: "statusCancelled", label: "状态：已取消" },
+      { key: "statusRejected", label: "状态：已驳回" },
+      { key: "actionDetail", label: "操作：详情" },
+      { key: "actionEdit", label: "操作：编辑" },
+      { key: "actionMore", label: "操作：更多" },
+      { key: "emptyTable", label: "空列表提示文案" }
+    ];
+
+    const rowItemEditableFields = [
+      { key: "no", label: "采购计划单号" },
+      { key: "bizType", label: "业务类型" },
+      { key: "documentStatus", label: "单据状态" },
+      { key: "approvalStatus", label: "审核状态" },
+      { key: "supplierSummary", label: "供应商摘要" },
+      { key: "org", label: "采购组织" },
+      { key: "warehouse", label: "收货仓库" },
+      { key: "amount", label: "金额合计", inputType: "number" },
+      { key: "progress", label: "下推 / 入库" },
+      { key: "createdAt", label: "创建时间" },
+      { key: "buyer", label: "采购员" },
+      { key: "source", label: "来源渠道" },
+      { key: "eta", label: "预计到货日期" },
+      { key: "externalNo", label: "外部单号" }
+    ];
+
+    const labelConfigSections = [
+      {
+        title: "页面信息",
+        fields: [
+          { key: "pageTitle", label: "页面标题" },
+          { key: "pageSubtitle", label: "页面副标题" },
+          { key: "filterSectionTitle", label: "筛选区标题" }
+        ]
+      },
+      {
+        title: "查询区字段",
+        fields: [
+          { key: "planNo", label: "采购计划单号" },
+          { key: "bizType", label: "业务类型" },
+          { key: "org", label: "采购组织" },
+          { key: "supplier", label: "供应商" },
+          { key: "createdDate", label: "创建日期" },
+          { key: "warehouse", label: "收货仓库" },
+          { key: "buyer", label: "采购员" },
+          { key: "externalNo", label: "外部单号" },
+          { key: "source", label: "来源渠道" },
+          { key: "onlyMine", label: "仅看我的单据" },
+          { key: "onlyMineHint", label: "仅看我的单据说明" },
+          { key: "urgent", label: "是否紧急" },
+          { key: "urgentHint", label: "紧急说明" },
+          { key: "eta", label: "预计到货日期" }
+        ]
+      },
+      {
+        title: "表格表头",
+        fields: [
+          { key: "tableSelect", label: "选择" },
+          { key: "tablePlanNo", label: "采购计划单号" },
+          { key: "tableBizType", label: "业务类型" },
+          { key: "tableStatus", label: "状态" },
+          { key: "tableSupplier", label: "供应商" },
+          { key: "tableOrg", label: "采购组织" },
+          { key: "tableWarehouse", label: "收货仓库" },
+          { key: "tableAmount", label: "金额合计" },
+          { key: "tableProgress", label: "下推 / 入库" },
+          { key: "tableCreatedAt", label: "创建时间" },
+          { key: "tableBuyer", label: "采购员" },
+          { key: "tableSource", label: "来源渠道" },
+          { key: "tableEta", label: "预计到货日期" },
+          { key: "tableExternalNo", label: "外部单号" },
+          { key: "tableActions", label: "操作" }
+        ]
+      }
+    ];
+
+    const rows = [
+      {
+        no: "PP20260321001",
+        bizType: "普通采购",
+        documentStatus: "DRAFT",
+        approvalStatus: "UNSUBMITTED",
+        supplierSummary: "华东生鲜原料供应商有限公司",
+        supplier: "华东生鲜原料供应商有限公司",
+        supplierCount: 1,
+        supplierNames: ["华东生鲜原料供应商有限公司"],
+        org: "华东采购中心",
+        warehouse: "上海生鲜仓",
+        amount: 128000,
+        progress: "0% / 0%",
+        createdAt: "2026-03-21 10:32:11",
+        buyer: "张敏",
+        source: "ERP 手工创建",
+        eta: "2026-03-25",
+        externalNo: "EXT-SH-90012",
+        urgent: false
+      },
+      {
+        no: "PP20260321002",
+        bizType: "门店直送",
+        documentStatus: "PENDING",
+        approvalStatus: "PENDING_APPROVAL",
+        supplierSummary: "华北包装耗材供应商",
+        supplier: "华北包装耗材供应商",
+        supplierCount: 1,
+        supplierNames: ["华北包装耗材供应商"],
+        org: "全国采购中心",
+        warehouse: "北京中转仓",
+        amount: 42600,
+        progress: "0% / 0%",
+        createdAt: "2026-03-21 14:08:02",
+        buyer: "王磊",
+        source: "补货策略生成",
+        eta: "2026-03-26",
+        externalNo: "EXT-BJ-83017",
+        urgent: true
+      },
+      {
+        no: "PP20260321003",
+        bizType: "常温采购",
+        documentStatus: "CONFIRMED",
+        approvalStatus: "APPROVED",
+        supplierSummary: "广州调味品供应商集团",
+        supplier: "广州调味品供应商集团",
+        supplierCount: 1,
+        supplierNames: ["广州调味品供应商集团"],
+        org: "华南采购中心",
+        warehouse: "广州常温仓",
+        amount: 18900,
+        progress: "30% / 0%",
+        createdAt: "2026-03-20 09:15:47",
+        buyer: "李慧",
+        source: "ERP 手工创建",
+        eta: "2026-03-24",
+        externalNo: "EXT-GZ-22089",
+        urgent: false
+      },
+      {
+        no: "PP20260321004",
+        bizType: "普通采购",
+        documentStatus: "CANCELLED",
+        approvalStatus: "UNSUBMITTED",
+        supplierSummary: "华中调味料供应商",
+        supplier: "华中调味料供应商",
+        supplierCount: 1,
+        supplierNames: ["华中调味料供应商"],
+        org: "华中采购中心",
+        warehouse: "武汉常温仓",
+        amount: 25600,
+        progress: "0% / 0%",
+        createdAt: "2026-03-20 15:48:09",
+        buyer: "赵晨",
+        source: "ERP 手工创建",
+        eta: "2026-03-27",
+        externalNo: "EXT-WH-10328",
+        urgent: false
+      },
+      {
+        no: "PP20260321005",
+        bizType: "寄售采购",
+        documentStatus: "DRAFT",
+        approvalStatus: "REJECTED",
+        supplierSummary: "多供应商（2家）",
+        supplier: "多供应商（2家）",
+        supplierCount: 2,
+        supplierNames: ["苏州包装辅料有限公司", "上海冷链原料服务商"],
+        org: "华东采购中心",
+        warehouse: "杭州冷链仓",
+        amount: 66300,
+        progress: "0% / 0%",
+        createdAt: "2026-03-22 09:26:55",
+        buyer: "张敏",
+        source: "需求池转单",
+        eta: "2026-03-28",
+        externalNo: "EXT-HZ-50291",
+        urgent: true
+      },
+      {
+        no: "PP20260321006",
+        bizType: "普通采购",
+        documentStatus: "PENDING",
+        approvalStatus: "PENDING_APPROVAL",
+        supplierSummary: "成都冻品供应商",
+        supplier: "成都冻品供应商",
+        supplierCount: 1,
+        supplierNames: ["成都冻品供应商"],
+        org: "西南采购中心",
+        warehouse: "成都冷链仓",
+        amount: 93200,
+        progress: "0% / 0%",
+        createdAt: "2026-03-22 11:05:32",
+        buyer: "陈涛",
+        source: "补货策略生成",
+        eta: "2026-03-29",
+        externalNo: "EXT-CD-74812",
+        urgent: true
+      },
+      {
+        no: "PP20260321007",
+        bizType: "门店直送",
+        documentStatus: "CONFIRMED",
+        approvalStatus: "APPROVED",
+        supplierSummary: "多供应商（2家）",
+        supplier: "多供应商（2家）",
+        supplierCount: 2,
+        supplierNames: ["北京饮品物料服务商", "天津门店陈列供应商"],
+        org: "全国采购中心",
+        warehouse: "北京中转仓",
+        amount: 41880,
+        progress: "10% / 0%",
+        createdAt: "2026-03-21 16:33:40",
+        buyer: "王磊",
+        source: "ERP 手工创建",
+        eta: "2026-03-24",
+        externalNo: "EXT-BJ-83222",
+        urgent: false
+      },
+      {
+        no: "PP20260321008",
+        bizType: "常温采购",
+        documentStatus: "CANCELLED",
+        approvalStatus: "UNSUBMITTED",
+        supplierSummary: "深圳设备备件供应商",
+        supplier: "深圳设备备件供应商",
+        supplierCount: 1,
+        supplierNames: ["深圳设备备件供应商"],
+        org: "华南采购中心",
+        warehouse: "深圳设备仓",
+        amount: 12500,
+        progress: "0% / 0%",
+        createdAt: "2026-03-21 18:40:12",
+        buyer: "李慧",
+        source: "ERP 手工创建",
+        eta: "2026-03-30",
+        externalNo: "EXT-SZ-18810",
+        urgent: false
+      }
+    ];
+
+    const defaultRowItems = rows.map((row) => ({ ...row }));
+    const statusMeta = [
+      { key: "ALL", label: "全部" },
+      { key: "DRAFT", label: "草稿 / 待提交" },
+      { key: "PENDING_APPROVAL", label: "待审核" },
+      { key: "CONFIRMED", label: "已确认" },
+      { key: "CANCELLED", label: "已取消" }
+    ];
+
+    const initialPageConfig = loadSavedPageConfig();
+
+    const state = {
+      activeTab: "ALL",
+      urgent: false,
+      onlyMine: false,
+      selectedRows: new Set(),
+      batchMenuOpen: false,
+      labels: initialPageConfig.labels,
+      columns: initialPageConfig.columns,
+      cellTexts: initialPageConfig.cellTexts,
+      rowItems: initialPageConfig.rowItems
+    };
+
+    const currentUser = "张敏";
+
+    const els = {
+      tabs: document.getElementById("statusTabs"),
+      tableBody: document.getElementById("tableBody"),
+      totalCount: document.getElementById("totalCount"),
+      selectedCount: document.getElementById("selectedCount"),
+      planNo: document.getElementById("planNo"),
+      bizType: document.getElementById("bizType"),
+      org: document.getElementById("org"),
+      supplier: document.getElementById("supplier"),
+      createdDate: document.getElementById("createdDate"),
+      warehouse: document.getElementById("warehouse"),
+      buyer: document.getElementById("buyer"),
+      externalNo: document.getElementById("externalNo"),
+      source: document.getElementById("source"),
+      eta: document.getElementById("eta"),
+      urgentToggle: document.getElementById("urgentToggle"),
+      myOrderWrap: document.getElementById("myOrderWrap"),
+      myOrderCheckbox: document.getElementById("myOrderCheckbox"),
+      resetFilters: document.getElementById("resetFilters"),
+      applyFilters: document.getElementById("applyFilters"),
+      selectAllCheckbox: document.getElementById("selectAllCheckbox"),
+      selectAllWrap: document.getElementById("selectAllWrap"),
+      batchActionButton: document.getElementById("batchActionButton"),
+      batchActionMenu: document.getElementById("batchActionMenu"),
+      batchActionItems: document.querySelectorAll("[data-batch-action]"),
+      customSelects: document.querySelectorAll("[data-custom-select]"),
+      createPurchasePlan: document.getElementById("createPurchasePlan"),
+      pageFeedback: document.getElementById("pageFeedback"),
+      pageTitle: document.getElementById("pageTitle"),
+      pageSubtitle: document.getElementById("pageSubtitle"),
+      filterSectionTitle: document.getElementById("filterSectionTitle"),
+      labelPlanNo: document.getElementById("labelPlanNo"),
+      labelBizType: document.getElementById("labelBizType"),
+      labelOrg: document.getElementById("labelOrg"),
+      labelSupplier: document.getElementById("labelSupplier"),
+      labelCreatedDate: document.getElementById("labelCreatedDate"),
+      labelWarehouse: document.getElementById("labelWarehouse"),
+      labelBuyer: document.getElementById("labelBuyer"),
+      labelExternalNo: document.getElementById("labelExternalNo"),
+      labelSource: document.getElementById("labelSource"),
+      labelOnlyMine: document.getElementById("labelOnlyMine"),
+      labelOnlyMineHint: document.getElementById("labelOnlyMineHint"),
+      labelUrgent: document.getElementById("labelUrgent"),
+      labelUrgentHint: document.getElementById("labelUrgentHint"),
+      labelEta: document.getElementById("labelEta"),
+      tableHeadSelect: document.getElementById("tableHeadSelect"),
+      tableHeadPlanNo: document.getElementById("tableHeadPlanNo"),
+      tableHeadBizType: document.getElementById("tableHeadBizType"),
+      tableHeadStatus: document.getElementById("tableHeadStatus"),
+      tableHeadSupplier: document.getElementById("tableHeadSupplier"),
+      tableHeadOrg: document.getElementById("tableHeadOrg"),
+      tableHeadWarehouse: document.getElementById("tableHeadWarehouse"),
+      tableHeadAmount: document.getElementById("tableHeadAmount"),
+      tableHeadProgress: document.getElementById("tableHeadProgress"),
+      tableHeadCreatedAt: document.getElementById("tableHeadCreatedAt"),
+      tableHeadBuyer: document.getElementById("tableHeadBuyer"),
+      tableHeadSource: document.getElementById("tableHeadSource"),
+      tableHeadEta: document.getElementById("tableHeadEta"),
+      tableHeadExternalNo: document.getElementById("tableHeadExternalNo"),
+      tableHeadActions: document.getElementById("tableHeadActions"),
+      openLabelConfig: document.getElementById("openLabelConfig")
+    };
+
+    const pageFeedbackController = window.PageFeedbackHelper.init({
+      element: els.pageFeedback,
+      autoHideDuration: 4200
+    });
+    let filterCollapseController = null;
+
+    const labelTargets = {
+      pageTitle: els.pageTitle,
+      pageSubtitle: els.pageSubtitle,
+      filterSectionTitle: els.filterSectionTitle,
+      planNo: els.labelPlanNo,
+      bizType: els.labelBizType,
+      org: els.labelOrg,
+      supplier: els.labelSupplier,
+      createdDate: els.labelCreatedDate,
+      warehouse: els.labelWarehouse,
+      buyer: els.labelBuyer,
+      externalNo: els.labelExternalNo,
+      source: els.labelSource,
+      onlyMine: els.labelOnlyMine,
+      onlyMineHint: els.labelOnlyMineHint,
+      urgent: els.labelUrgent,
+      urgentHint: els.labelUrgentHint,
+      eta: els.labelEta,
+      tableSelect: els.tableHeadSelect,
+      tablePlanNo: els.tableHeadPlanNo,
+      tableBizType: els.tableHeadBizType,
+      tableStatus: els.tableHeadStatus,
+      tableSupplier: els.tableHeadSupplier,
+      tableOrg: els.tableHeadOrg,
+      tableWarehouse: els.tableHeadWarehouse,
+      tableAmount: els.tableHeadAmount,
+      tableProgress: els.tableHeadProgress,
+      tableCreatedAt: els.tableHeadCreatedAt,
+      tableBuyer: els.tableHeadBuyer,
+      tableSource: els.tableHeadSource,
+      tableEta: els.tableHeadEta,
+      tableExternalNo: els.tableHeadExternalNo,
+      tableActions: els.tableHeadActions
+    };
+
+    const filterLayoutConfig = window.FilterLayoutConfigHelper.create({
+      gridSelector: ".filter-grid",
+      fields: [
+        { key: "planNo", label: "采购单号" },
+        { key: "bizType", label: "业务类型" },
+        { key: "org", label: "采购组织" },
+        { key: "supplier", label: "供应商" },
+        { key: "createdDate", label: "创建日期" },
+        { key: "warehouse", label: "收货仓库" },
+        { key: "buyer", label: "采购员" },
+        { key: "externalNo", label: "外部单号" },
+        { key: "source", label: "来源渠道" },
+        { key: "onlyMine", label: "仅看我的单据" },
+        { key: "urgent", label: "是否紧急" },
+        { key: "eta", label: "预计到货日期" }
+      ],
+      onLayoutChange() {
+        if (filterCollapseController) {
+          filterCollapseController.refresh();
+        }
+      }
+    });
+
+    function cloneRowItems(rowItems) {
+      return window.ListPageConfigRuntime.cloneRowItems(rowItems);
+    }
+
+    function normalizeListPageConfig(config, fallbackRowItems = defaultRowItems) {
+      const normalized = window.ListPageConfigRuntime.normalizeListPageConfig(config, {
+        defaultLabels,
+        defaultColumns: defaultColumnVisibility,
+        defaultCellTexts,
+        defaultRowItems,
+        fallbackRowItems,
+        rowItemNormalizer: (row, context) => {
+          const legacyStatusPairs = {
+            PENDING_SUBMIT: { documentStatus: "DRAFT", approvalStatus: "UNSUBMITTED" },
+            PENDING_APPROVAL: { documentStatus: "PENDING", approvalStatus: "PENDING_APPROVAL" },
+            APPROVED: { documentStatus: "CONFIRMED", approvalStatus: "APPROVED" },
+            CANCELLED: { documentStatus: "CANCELLED", approvalStatus: "UNSUBMITTED" }
+          };
+          const fallbackStatus = legacyStatusPairs[row?.status] || {};
+          const rawSupplierSummary = String(row?.supplierSummary || row?.supplier || context.fallback.supplierSummary || context.fallback.supplier || "").trim();
+          const supplierNames = Array.isArray(row?.supplierNames) && row.supplierNames.length
+            ? row.supplierNames.filter(Boolean)
+            : (Array.isArray(context.fallback.supplierNames) && context.fallback.supplierNames.length
+              ? context.fallback.supplierNames.filter(Boolean)
+              : (rawSupplierSummary ? [rawSupplierSummary] : []));
+          const supplierCountMatch = rawSupplierSummary.match(/(\d+)家/);
+          const supplierCount = Number(
+            row?.supplierCount
+            || context.fallback.supplierCount
+            || supplierNames.length
+            || (supplierCountMatch ? supplierCountMatch[1] : 0)
+            || (rawSupplierSummary ? 1 : 0)
+          );
+          const supplierSummary = supplierCount > 1
+            ? `多供应商（${supplierCount}家）`
+            : (rawSupplierSummary || supplierNames[0] || "");
+
+          return {
+            ...row,
+            amount: Number(row?.amount ?? context.fallback.amount ?? 0),
+            urgent: Boolean(row?.urgent ?? context.fallback.urgent ?? false),
+            documentStatus: row?.documentStatus || context.fallback.documentStatus || fallbackStatus.documentStatus || "DRAFT",
+            approvalStatus: row?.approvalStatus || context.fallback.approvalStatus || fallbackStatus.approvalStatus || "UNSUBMITTED",
+            supplierSummary,
+            supplier: supplierSummary,
+            supplierCount,
+            supplierNames,
+            supplierSearchText: [supplierSummary, ...supplierNames].filter(Boolean).join(" "),
+            lineItems: Array.isArray(row?.lineItems)
+              ? row.lineItems.map((item) => ({ ...(item || {}) }))
+              : Array.isArray(context.fallback.lineItems)
+                ? context.fallback.lineItems.map((item) => ({ ...(item || {}) }))
+                : []
+          };
+        }
+      });
+
+      const source = config && typeof config === "object" && !Array.isArray(config) ? config : {};
+      const sourceLabels = source.labels || {};
+      const sourceColumns = source.columns || {};
+      const statusColumnHiddenLegacy = sourceColumns.documentStatus === false && sourceColumns.approvalStatus === false;
+
+      normalized.labels.tableStatus = sourceLabels.tableStatus
+        || sourceLabels.tableDocumentStatus
+        || normalized.labels.tableStatus
+        || defaultLabels.tableStatus;
+
+      if (!("status" in sourceColumns) && statusColumnHiddenLegacy) {
+        normalized.columns.status = false;
+      }
+
+      return normalized;
+    }
+
+    function loadSavedPageConfig() {
+      const savedConfig = window.ListPageConfigRuntime.loadJson(pageConfigStorageKey)
+        || window.ListPageConfigRuntime.loadJson(legacyPageConfigStorageKey);
+      if (savedConfig) {
+        return normalizeListPageConfig(savedConfig, defaultRowItems);
+      }
+
+      const legacyLabels = window.ListPageConfigRuntime.loadJson(legacyLabelStorageKey) || {};
+      return {
+        labels: { ...defaultLabels, ...legacyLabels },
+        columns: { ...defaultColumnVisibility },
+        cellTexts: { ...defaultCellTexts },
+        rowItems: cloneRowItems(defaultRowItems)
+      };
+    }
+
+    function buildPageConfigPayload(labels, columns, cellTexts, rowItems, extras = {}) {
+      const normalized = normalizeListPageConfig(
+        {
+          labels,
+          columns,
+          cellTexts,
+          rowItems
+        },
+        defaultRowItems
+      );
+      return {
+        ...normalized,
+        ...extras
+      };
+    }
+
+    function persistPageConfig() {
+      window.ListPageConfigRuntime.saveJson(
+        pageConfigStorageKey,
+        buildPageConfigPayload(state.labels, state.columns, state.cellTexts, state.rowItems, {
+          filterLayout: filterLayoutConfig.buildPayload(filterLayoutConfig.getDefaultValues())
+        })
+      );
+    }
+
+    function getStatusTabCount(statusKey) {
+      return state.rowItems.filter((row) => matchesStatusTab(row, statusKey)).length;
+    }
+
+    function renderLabels() {
+      Object.entries(labelTargets).forEach(([key, element]) => {
+        element.textContent = state.labels[key] || defaultLabels[key];
+      });
+      document.title = `${state.labels.pageTitle || defaultLabels.pageTitle} Demo`;
+      applyColumnVisibility();
+    }
+
+    function applyColumnVisibility() {
+      columnConfigFields.forEach((column) => {
+        const visible = state.columns[column.key] !== false;
+        document.querySelectorAll(`[data-col="${column.key}"]`).forEach((element) => {
+          element.style.display = visible ? "" : "none";
+        });
+      });
+    }
+
+    function showPageFeedback(message, tone = "success") {
+      pageFeedbackController.show(message, tone);
+    }
+
+    function consumeUiState() {
+      const nextState = window.ListPageConfigRuntime.loadJson(uiStateStorageKey);
+      if (!nextState) return;
+
+      window.localStorage.removeItem(uiStateStorageKey);
+      if (nextState.activeTab) {
+        state.activeTab = nextState.activeTab;
+      }
+      if (nextState.message) {
+        showPageFeedback(nextState.message, nextState.tone || "success");
+      }
+    }
+
+    function importPendingRows() {
+      const pendingRows = window.ListPageConfigRuntime.loadJson(pendingRowsStorageKey);
+      if (!Array.isArray(pendingRows) || !pendingRows.length) return;
+
+      const normalizedRows = normalizeListPageConfig(
+        { rowItems: pendingRows },
+        [...pendingRows, ...state.rowItems, ...defaultRowItems]
+      ).rowItems;
+
+      normalizedRows.forEach((incomingRow) => {
+        const existingIndex = state.rowItems.findIndex((row) => row.no === incomingRow.no);
+        if (existingIndex >= 0) {
+          state.rowItems.splice(existingIndex, 1, { ...state.rowItems[existingIndex], ...incomingRow });
+        } else {
+          state.rowItems.unshift(incomingRow);
+        }
+      });
+
+      window.localStorage.removeItem(pendingRowsStorageKey);
+      persistPageConfig();
+    }
+
+    function matchesStatusTab(row, statusKey) {
+      if (statusKey === "ALL") return true;
+      if (statusKey === "DRAFT") return row.documentStatus === "DRAFT";
+      if (statusKey === "PENDING_APPROVAL") return row.approvalStatus === "PENDING_APPROVAL";
+      if (statusKey === "CONFIRMED") return row.documentStatus === "CONFIRMED" && row.approvalStatus === "APPROVED";
+      if (statusKey === "CANCELLED") return row.documentStatus === "CANCELLED";
+      return false;
+    }
+
+    function getPrimaryStatusMeta(row) {
+      if (row.documentStatus === "CANCELLED") {
+        return {
+          label: state.cellTexts.statusCancelled,
+          className: "is-danger"
+        };
+      }
+
+      if (row.documentStatus === "CONFIRMED" && row.approvalStatus === "APPROVED") {
+        return {
+          label: state.cellTexts.statusConfirmed,
+          className: "is-success"
+        };
+      }
+
+      if (row.documentStatus === "PENDING" && row.approvalStatus === "PENDING_APPROVAL") {
+        return {
+          label: state.cellTexts.statusPendingApproval,
+          className: "is-pending"
+        };
+      }
+
+      if (row.documentStatus === "DRAFT" && row.approvalStatus === "REJECTED") {
+        return {
+          label: state.cellTexts.statusRejected,
+          className: "is-danger"
+        };
+      }
+
+      return {
+        label: state.cellTexts.statusDraft,
+        className: "is-draft"
+      };
+    }
+
+    function getSupplierDisplayText(row) {
+      if (row.supplierCount > 1) {
+        return `多供应商（${row.supplierCount}家）`;
+      }
+      return row.supplierSummary || row.supplier || "--";
+    }
+
+    function buildRowFieldKey(rowIndex, fieldKey) {
+      return `row__${rowIndex}__${fieldKey}`;
+    }
+
+    function buildConfigSectionId(key) {
+      return `config-section-${key}`;
+    }
+
+    function buildScopedConfigKey(scope, key) {
+      return `${scope}__${key}`;
+    }
+
+    function buildConfigDefaultValues() {
+      const defaults = {};
+
+      labelConfigSections.forEach((section) => {
+        section.fields.forEach((field) => {
+          defaults[buildScopedConfigKey("label", field.key)] = defaultLabels[field.key];
+        });
+      });
+
+      columnConfigFields.forEach((field) => {
+        defaults[buildScopedConfigKey("column", field.key)] = defaultColumnVisibility[field.key];
+      });
+
+      cellTextConfigFields.forEach((field) => {
+        defaults[buildScopedConfigKey("cell", field.key)] = defaultCellTexts[field.key];
+      });
+
+      defaultRowItems.forEach((row, rowIndex) => {
+        rowItemEditableFields.forEach((field) => {
+          defaults[buildRowFieldKey(rowIndex, field.key)] = row[field.key];
+        });
+      });
+
+      Object.assign(defaults, filterLayoutConfig.getDefaultValues());
+
+      return defaults;
+    }
+
+    function getConfiguredRowCount(values) {
+      let maxRowIndex = defaultRowItems.length - 1;
+
+      Object.keys(values || {}).forEach((key) => {
+        const match = key.match(/^row__(\d+)__/);
+        if (match) {
+          maxRowIndex = Math.max(maxRowIndex, Number(match[1]));
+        }
+      });
+
+      return maxRowIndex + 1;
+    }
+
+    function flattenPageConfig(config) {
+      const normalized = normalizeListPageConfig(config, defaultRowItems);
+      const values = {};
+
+      labelConfigSections.forEach((section) => {
+        section.fields.forEach((field) => {
+          values[buildScopedConfigKey("label", field.key)] = normalized.labels[field.key];
+        });
+      });
+
+      columnConfigFields.forEach((field) => {
+        values[buildScopedConfigKey("column", field.key)] = normalized.columns[field.key];
+      });
+
+      cellTextConfigFields.forEach((field) => {
+        values[buildScopedConfigKey("cell", field.key)] = normalized.cellTexts[field.key];
+      });
+
+      normalized.rowItems.forEach((row, rowIndex) => {
+        rowItemEditableFields.forEach((field) => {
+          values[buildRowFieldKey(rowIndex, field.key)] = field.key === "amount"
+            ? Number(row[field.key] || 0)
+            : (row[field.key] ?? "");
+        });
+      });
+
+      Object.assign(values, filterLayoutConfig.getValuesFromPayload(config));
+
+      return values;
+    }
+
+    function buildConfigSections() {
+      const baseSections = [
+        { id: "page-info", description: "页面标题与基础说明" },
+        { id: "filter-fields", description: "查询区域字段名称" },
+        { id: "table-heads", description: "列表表头展示名称" }
+      ];
+
+      const rowSections = state.rowItems.map((row, rowIndex) => ({
+        id: buildConfigSectionId(`row-${rowIndex}`),
+        title: `行项目 ${rowIndex + 1}`,
+        description: `${row.no} · ${row.supplier}`,
+        layout: "text",
+        collapsible: true,
+        collapsed: true,
+        fields: rowItemEditableFields.map((field) => ({
+          key: buildRowFieldKey(rowIndex, field.key),
+          label: field.label,
+          inputType: field.inputType || "text"
+        }))
+      }));
+
+      return [
+        ...labelConfigSections.map((section) => ({
+          ...section,
+          id: buildConfigSectionId(baseSections[labelConfigSections.indexOf(section)].id),
+          description: baseSections[labelConfigSections.indexOf(section)].description,
+          layout: "text",
+          fields: section.fields.map((field) => ({
+            ...field,
+            key: buildScopedConfigKey("label", field.key)
+          }))
+        })),
+        ...filterLayoutConfig.sections,
+        {
+          id: buildConfigSectionId("table-columns"),
+          title: "表格列显示 / 隐藏",
+          description: "控制表格列是否出现在列表中",
+          layout: "checkbox",
+          fields: columnConfigFields.map((field) => ({
+            key: buildScopedConfigKey("column", field.key),
+            label: state.labels[`table${field.key.charAt(0).toUpperCase()}${field.key.slice(1)}`] || field.label,
+            meta: field.key
+          }))
+        },
+        {
+          id: buildConfigSectionId("cell-texts"),
+          title: "表格内容文案",
+          description: "状态、操作和空态提示文案",
+          layout: "text",
+          fields: cellTextConfigFields.map((field) => ({
+            ...field,
+            key: buildScopedConfigKey("cell", field.key)
+          }))
+        },
+        ...rowSections
+      ];
+    }
+
+    function buildPageConfigFromHelperValues(values) {
+      const labels = { ...defaultLabels };
+      const columns = { ...defaultColumnVisibility };
+      const cellTexts = { ...defaultCellTexts };
+
+      labelConfigSections.forEach((section) => {
+        section.fields.forEach((field) => {
+          labels[field.key] = values[buildScopedConfigKey("label", field.key)];
+        });
+      });
+
+      columnConfigFields.forEach((field) => {
+        columns[field.key] = values[buildScopedConfigKey("column", field.key)] !== false;
+      });
+
+      cellTextConfigFields.forEach((field) => {
+        cellTexts[field.key] = values[buildScopedConfigKey("cell", field.key)];
+      });
+
+      const rowCount = getConfiguredRowCount(values);
+      const rowItems = Array.from({ length: rowCount }, (_, rowIndex) => {
+        const fallback = state.rowItems[rowIndex] || defaultRowItems[rowIndex] || defaultRowItems[0] || {};
+        const nextRow = { ...fallback };
+        rowItemEditableFields.forEach((field) => {
+          const nextValue = values[buildRowFieldKey(rowIndex, field.key)];
+          nextRow[field.key] = field.key === "amount"
+            ? Number(nextValue || 0)
+            : (nextValue ?? fallback[field.key] ?? "");
+        });
+        return nextRow;
+      });
+
+      return buildPageConfigPayload(labels, columns, cellTexts, rowItems, {
+        filterLayout: filterLayoutConfig.buildPayload(values)
+      });
+    }
+
+    function applyHelperPageConfig(values) {
+      const nextConfig = buildPageConfigFromHelperValues(values);
+      window.ListPageConfigRuntime.applyListPageConfig({
+        nextConfig,
+        defaults: {
+          defaultLabels,
+          defaultColumns: defaultColumnVisibility,
+          defaultCellTexts,
+          defaultRowItems
+        },
+        fallbackRowItems: state.rowItems,
+        rowItemNormalizer: (row, context) => ({
+          ...row,
+          amount: Number(row?.amount ?? context.fallback.amount ?? 0)
+        }),
+        state,
+        onRefreshFilters: () => refreshFilterSelectOptions(),
+        onRenderLabels: () => renderLabels(),
+        onRenderTabs: () => renderTabs(),
+        onRenderTable: () => renderTable()
+      });
+    }
+
+    function setCheckboxState(checkbox, wrap, checked) {
+      checkbox.classList.toggle("is-checked", checked);
+      wrap.setAttribute("aria-checked", checked ? "true" : "false");
+    }
+
+    function setSelectOptions(select, values, placeholder) {
+      select.dataset.emptyMode = placeholder === "全部" ? "option" : "placeholder";
+      select.innerHTML = `<option value="">${placeholder}</option>`;
+      values.forEach((value) => {
+        const option = document.createElement("option");
+        option.value = value;
+        option.textContent = value;
+        select.appendChild(option);
+      });
+      renderCustomSelect(select);
+    }
+
+    function setCustomSelectOpen(targetRoot, isOpen) {
+      els.customSelects.forEach((root) => {
+        const shouldOpen = root === targetRoot ? isOpen : false;
+        root.classList.toggle("is-open", shouldOpen);
+        root.querySelector(".ds-select-trigger").setAttribute("aria-expanded", shouldOpen ? "true" : "false");
+      });
+    }
+
+    function renderCustomSelect(select) {
+      const root = select.closest("[data-custom-select]");
+      const triggerValue = root.querySelector(".ds-select-value");
+      const menu = root.querySelector(".ds-select-menu");
+      const selectedOption = select.options[select.selectedIndex] || select.options[0];
+      const placeholderText = select.options[0] ? select.options[0].textContent : "请选择";
+      const treatEmptyAsPlaceholder = select.dataset.emptyMode !== "option";
+
+      triggerValue.textContent = selectedOption ? selectedOption.textContent : placeholderText;
+      triggerValue.classList.toggle("is-placeholder", !select.value && treatEmptyAsPlaceholder);
+
+      menu.innerHTML = Array.from(select.options).map((option) => {
+        const isSelected = option.value === select.value || (!select.value && option.index === 0);
+        return `
+          <button class="ds-select-option ${isSelected ? "is-selected" : ""}" type="button" role="option" aria-selected="${isSelected ? "true" : "false"}" data-value="${option.value}">
+            <span class="ds-select-option-check" aria-hidden="true">✓</span>
+            <span>${option.textContent}</span>
+          </button>
+        `;
+      }).join("");
+
+      root.querySelectorAll("[data-value]").forEach((item) => {
+        item.addEventListener("click", () => {
+          const nextValue = item.dataset.value;
+          if (select.value !== nextValue) {
+            select.value = nextValue;
+            renderCustomSelect(select);
+            select.dispatchEvent(new Event("change", { bubbles: true }));
+          } else {
+            renderCustomSelect(select);
+          }
+          setCustomSelectOpen(root, false);
+        });
+      });
+    }
+
+    function renderTabs() {
+      els.tabs.innerHTML = statusMeta.map((item) => `
+        <button class="tab-button ${state.activeTab === item.key ? "is-active" : ""}" type="button" data-tab="${item.key}">
+          ${item.label} (${getStatusTabCount(item.key)})
+        </button>
+      `).join("");
+
+      els.tabs.querySelectorAll("[data-tab]").forEach((button) => {
+        button.addEventListener("click", () => {
+          state.activeTab = button.dataset.tab;
+          renderTabs();
+          renderTable();
+        });
+      });
+    }
+
+    function getFilteredRows() {
+      const planNo = els.planNo.value.trim().toLowerCase();
+      const bizType = els.bizType.value;
+      const org = els.org.value;
+      const supplier = els.supplier.value.trim().toLowerCase();
+      const createdDate = els.createdDate.value;
+      const warehouse = els.warehouse.value;
+      const buyer = els.buyer.value.trim().toLowerCase();
+      const externalNo = els.externalNo.value.trim().toLowerCase();
+      const source = els.source.value;
+      const eta = els.eta.value;
+
+      return state.rowItems.filter((row) => {
+        const matchesTab = matchesStatusTab(row, state.activeTab);
+        const matchesPlanNo = !planNo || row.no.toLowerCase().includes(planNo);
+        const matchesBizType = !bizType || row.bizType === bizType;
+        const matchesOrg = !org || row.org === org;
+        const matchesSupplier = !supplier || String(row.supplierSearchText || row.supplierSummary || row.supplier || "").toLowerCase().includes(supplier);
+        const matchesCreatedDate = !createdDate || row.createdAt.startsWith(createdDate);
+        const matchesWarehouse = !warehouse || row.warehouse === warehouse;
+        const matchesBuyer = !buyer || row.buyer.toLowerCase().includes(buyer);
+        const matchesExternalNo = !externalNo || row.externalNo.toLowerCase().includes(externalNo);
+        const matchesSource = !source || row.source === source;
+        const matchesEta = !eta || row.eta === eta;
+        const matchesUrgent = !state.urgent || row.urgent;
+        const matchesMine = !state.onlyMine || row.buyer === currentUser;
+
+        return matchesTab && matchesPlanNo && matchesBizType && matchesOrg && matchesSupplier && matchesCreatedDate && matchesWarehouse && matchesBuyer && matchesExternalNo && matchesSource && matchesEta && matchesUrgent && matchesMine;
+      });
+    }
+
+    function renderTable() {
+      const filteredRows = getFilteredRows();
+      const visibleIds = new Set(filteredRows.map((row) => row.no));
+      const visibleColumnCount = Math.max(1, columnConfigFields.filter((field) => state.columns[field.key] !== false).length);
+
+      state.selectedRows = new Set([...state.selectedRows].filter((id) => visibleIds.has(id)));
+
+      els.totalCount.textContent = filteredRows.length;
+      els.selectedCount.textContent = `已选中 ${state.selectedRows.size} 条`;
+
+      const allSelected = filteredRows.length > 0 && filteredRows.every((row) => state.selectedRows.has(row.no));
+      const partiallySelected = state.selectedRows.size > 0 && !allSelected;
+      els.selectAllCheckbox.classList.toggle("is-checked", allSelected);
+      els.selectAllCheckbox.classList.toggle("is-indeterminate", partiallySelected);
+
+      if (!filteredRows.length) {
+        els.tableBody.innerHTML = `
+          <tr>
+            <td colspan="${visibleColumnCount}" style="height:84px;text-align:center;color:var(--text-secondary);">
+              ${state.cellTexts.emptyTable}
+            </td>
+          </tr>
+        `;
+        applyColumnVisibility();
+        return;
+      }
+
+      els.tableBody.innerHTML = filteredRows.map((row) => {
+        const statusMeta = getPrimaryStatusMeta(row);
+        const isChecked = state.selectedRows.has(row.no);
+        return `
+          <tr>
+            <td data-col="select"><span class="row-checkbox ${isChecked ? "is-checked" : ""}" data-row-checkbox="${row.no}"></span></td>
+            <td data-col="planNo"><a class="cell-link" href="#">${row.no}</a></td>
+            <td data-col="bizType">${row.bizType}</td>
+            <td data-col="status">
+              <div class="status-cell">
+                <span class="ds-tag ${statusMeta.className}">${statusMeta.label}</span>
+              </div>
+            </td>
+            <td data-col="supplier">${getSupplierDisplayText(row)}</td>
+            <td data-col="org">${row.org}</td>
+            <td data-col="warehouse">${row.warehouse}</td>
+            <td class="number" data-col="amount">${row.amount.toLocaleString("zh-CN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+            <td data-col="progress">${row.progress}</td>
+            <td data-col="createdAt">${row.createdAt}</td>
+            <td data-col="buyer">${row.buyer}</td>
+            <td data-col="source">${row.source}</td>
+            <td data-col="eta">${row.eta}</td>
+            <td data-col="externalNo">${row.externalNo}</td>
+            <td data-col="actions">
+              <span class="operation-group">
+                <a class="op-link" href="#">${state.cellTexts.actionDetail}</a>
+                <a class="op-link" href="#">${state.cellTexts.actionEdit}</a>
+                <a class="op-link" href="#">${state.cellTexts.actionMore}</a>
+              </span>
+            </td>
+          </tr>
+        `;
+      }).join("");
+
+      applyColumnVisibility();
+
+      els.tableBody.querySelectorAll("[data-row-checkbox]").forEach((checkbox) => {
+        checkbox.addEventListener("click", (event) => {
+          event.stopPropagation();
+          const id = checkbox.dataset.rowCheckbox;
+          if (state.selectedRows.has(id)) {
+            state.selectedRows.delete(id);
+          } else {
+            state.selectedRows.add(id);
+          }
+          renderTable();
+        });
+      });
+    }
+
+    function resetFilters() {
+      els.planNo.value = "";
+      els.bizType.value = "";
+      els.org.value = "";
+      els.supplier.value = "";
+      els.createdDate.value = "";
+      els.warehouse.value = "";
+      els.buyer.value = "";
+      els.externalNo.value = "";
+      els.source.value = "";
+      els.eta.value = "";
+      [els.bizType, els.org, els.warehouse, els.source].forEach((select) => {
+        renderCustomSelect(select);
+      });
+      state.urgent = false;
+      state.onlyMine = false;
+      state.selectedRows.clear();
+      els.urgentToggle.classList.remove("is-on");
+      setCheckboxState(els.myOrderCheckbox, els.myOrderWrap, false);
+      state.activeTab = "ALL";
+      showPageFeedback("");
+      renderTabs();
+      renderTable();
+    }
+
+    function refreshFilterSelectOptions() {
+      const previousValues = {
+        bizType: els.bizType.value,
+        org: els.org.value,
+        warehouse: els.warehouse.value,
+        source: els.source.value
+      };
+
+      setSelectOptions(els.bizType, [...new Set(state.rowItems.map((row) => row.bizType))], "全部");
+      setSelectOptions(els.org, [...new Set(state.rowItems.map((row) => row.org))], "请选择");
+      setSelectOptions(els.warehouse, [...new Set(state.rowItems.map((row) => row.warehouse))], "请选择");
+      setSelectOptions(els.source, [...new Set(state.rowItems.map((row) => row.source))], "请选择");
+
+      [els.bizType, els.org, els.warehouse, els.source].forEach((select) => {
+        const previousValue = previousValues[select.id];
+        const hasPrevious = Array.from(select.options).some((option) => option.value === previousValue);
+        select.value = hasPrevious ? previousValue : "";
+        renderCustomSelect(select);
+      });
+    }
+
+    function setBatchMenuOpen(isOpen) {
+      state.batchMenuOpen = isOpen;
+      els.batchActionMenu.classList.toggle("is-open", isOpen);
+    }
+
+    function navigateToShellView(view) {
+      const url = `../../../examples/system/erp-shell.html?view=${view}`;
+      try {
+        if (window.top && window.top !== window) {
+          window.top.location.href = url;
+          return;
+        }
+      } catch (error) {
+        // Ignore cross-frame access errors in local preview mode.
+      }
+      window.location.href = url;
+    }
+
+    function init() {
+      importPendingRows();
+      consumeUiState();
+      refreshFilterSelectOptions();
+
+      els.urgentToggle.addEventListener("click", () => {
+        state.urgent = !state.urgent;
+        els.urgentToggle.classList.toggle("is-on", state.urgent);
+        renderTable();
+      });
+
+      const toggleOnlyMine = () => {
+        state.onlyMine = !state.onlyMine;
+        setCheckboxState(els.myOrderCheckbox, els.myOrderWrap, state.onlyMine);
+        renderTable();
+      };
+
+      els.myOrderWrap.addEventListener("click", toggleOnlyMine);
+      els.myOrderWrap.addEventListener("keydown", (event) => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          toggleOnlyMine();
+        }
+      });
+
+      els.applyFilters.addEventListener("click", renderTable);
+      els.resetFilters.addEventListener("click", resetFilters);
+      els.createPurchasePlan.addEventListener("click", () => {
+        navigateToShellView("purchasePlanCreate");
+      });
+      els.selectAllWrap.addEventListener("click", () => {
+        const filteredRows = getFilteredRows();
+        const allSelected = filteredRows.length > 0 && filteredRows.every((row) => state.selectedRows.has(row.no));
+
+        if (allSelected) {
+          filteredRows.forEach((row) => state.selectedRows.delete(row.no));
+        } else {
+          filteredRows.forEach((row) => state.selectedRows.add(row.no));
+        }
+
+        renderTable();
+      });
+
+      els.batchActionButton.addEventListener("click", () => {
+        setBatchMenuOpen(!state.batchMenuOpen);
+      });
+
+      els.batchActionItems.forEach((item) => {
+        item.addEventListener("click", () => {
+          const action = item.dataset.batchAction;
+          const count = state.selectedRows.size;
+          setBatchMenuOpen(false);
+
+          if (action === "approve") {
+            if (!count) {
+              showPageFeedback("请先选择需要审核的采购计划单。", "warning");
+              return;
+            }
+            showPageFeedback(`已触发批量审核，共 ${count} 条采购计划单。`);
+            return;
+          }
+
+          if (action === "import") {
+            showPageFeedback("已打开批量导入入口。");
+            return;
+          }
+
+          if (action === "export") {
+            showPageFeedback("已触发批量导出任务。");
+            return;
+          }
+
+          if (action === "print") {
+            showPageFeedback("已触发批量打印任务。");
+          }
+        });
+      });
+
+      els.customSelects.forEach((root) => {
+        const trigger = root.querySelector(".ds-select-trigger");
+        const select = root.querySelector(".ds-select-native");
+
+        trigger.addEventListener("click", () => {
+          const willOpen = !root.classList.contains("is-open");
+          setCustomSelectOpen(root, willOpen);
+        });
+
+        trigger.addEventListener("keydown", (event) => {
+          if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            const willOpen = !root.classList.contains("is-open");
+            setCustomSelectOpen(root, willOpen);
+          }
+
+          if (event.key === "Escape") {
+            setCustomSelectOpen(root, false);
+          }
+        });
+
+        select.addEventListener("change", () => {
+          renderCustomSelect(select);
+        });
+      });
+
+      document.addEventListener("click", (event) => {
+        if (!event.target.closest(".action-dropdown")) {
+          setBatchMenuOpen(false);
+        }
+        if (!event.target.closest("[data-custom-select]")) {
+          setCustomSelectOpen(null, false);
+        }
+      });
+
+      window.PageConfigHelper.init({
+        pageKey: "purchase-plan-page-config-v3",
+        storageKey: pageConfigStorageKey,
+        buttonSelector: "#openLabelConfig",
+        title: "字段配置",
+        subtitle: "修改字段文案、列显示和示例行数据后，页面会立即展示新结果。",
+        sections: buildConfigSections,
+        buildDefaults: () => buildConfigDefaultValues(),
+        normalizeImport: (payload) => flattenPageConfig(
+          payload && window.ListPageConfigRuntime.isListPageConfigShape(payload)
+            ? payload
+            : buildPageConfigPayload(defaultLabels, defaultColumnVisibility, defaultCellTexts, defaultRowItems, {
+              filterLayout: filterLayoutConfig.buildPayload(filterLayoutConfig.getDefaultValues())
+            })
+        ),
+        persistValues: (values, helperContext) => {
+          helperContext.runtime.saveJson(helperContext.storageKey, buildPageConfigFromHelperValues(values));
+        },
+        exportPayload: (values) => buildPageConfigFromHelperValues(values),
+        exportFileName: "purchase-plan-field-config.json",
+        onApply: (values) => {
+          applyHelperPageConfig(values);
+        },
+        notify: showPageFeedback
+      });
+
+      [els.bizType, els.org, els.warehouse, els.source].forEach((element) => {
+        element.addEventListener("change", renderTable);
+      });
+
+      [els.planNo, els.supplier, els.buyer, els.externalNo].forEach((element) => {
+        element.addEventListener("keydown", (event) => {
+          if (event.key === "Enter") {
+            renderTable();
+          }
+        });
+      });
+
+      [els.createdDate, els.eta].forEach((element) => {
+        element.addEventListener("change", renderTable);
+      });
+
+      renderLabels();
+      renderTabs();
+      renderTable();
+    }
+
+    const query = new URLSearchParams(window.location.search);
+
+    if (query.get("embed") === "1") {
+      document.body.classList.add("is-embedded");
+    }
+
+    init();
+
+    filterCollapseController = window.FilterCollapseHelper.init({
+      rootSelector: ".filter-card",
+      gridSelector: ".filter-grid",
+      toggleSelector: "#toggleFilterCollapse",
+      collapsedLabel: "展开更多筛选",
+      expandedLabel: "收起筛选"
+    });
+  </script>
+</body>
+</html>

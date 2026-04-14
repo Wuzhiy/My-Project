@@ -1,0 +1,1755 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>合并调拨日志方案对比 Demo</title>
+  <style>
+    :root {
+      --page-bg:
+        radial-gradient(circle at top left, rgba(15, 118, 110, 0.14), transparent 22%),
+        radial-gradient(circle at 88% 10%, rgba(30, 64, 175, 0.12), transparent 18%),
+        linear-gradient(180deg, #f4f7fb 0%, #eef2f8 100%);
+      --surface: rgba(255, 255, 255, 0.9);
+      --surface-strong: rgba(255, 255, 255, 0.98);
+      --surface-muted: rgba(246, 248, 252, 0.96);
+      --border: rgba(148, 163, 184, 0.18);
+      --border-strong: rgba(71, 85, 105, 0.18);
+      --text-primary: #102033;
+      --text-secondary: #5a6b81;
+      --text-muted: #7e8da2;
+      --teal: #0f766e;
+      --teal-soft: rgba(15, 118, 110, 0.12);
+      --teal-strong: #115e59;
+      --navy: #1d4ed8;
+      --navy-soft: rgba(29, 78, 216, 0.1);
+      --amber: #b45309;
+      --amber-soft: rgba(245, 158, 11, 0.12);
+      --rose: #be123c;
+      --rose-soft: rgba(225, 29, 72, 0.12);
+      --shadow-card: 0 24px 60px rgba(15, 23, 42, 0.08);
+      --shadow-soft: 0 10px 28px rgba(15, 23, 42, 0.06);
+      --shadow-drawer: -24px 0 50px rgba(15, 23, 42, 0.16);
+      --radius-xl: 28px;
+      --radius-lg: 22px;
+      --radius-md: 16px;
+      --radius-sm: 12px;
+      --mono: "SFMono-Regular", "JetBrains Mono", "Cascadia Code", monospace;
+      --sans: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      color-scheme: light;
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--page-bg);
+      color: var(--text-primary);
+      font-family: var(--sans);
+    }
+
+    button {
+      font: inherit;
+      border: 0;
+      background: none;
+      cursor: pointer;
+    }
+
+    pre {
+      margin: 0;
+      font: inherit;
+    }
+
+    .page {
+      width: min(1440px, calc(100% - 32px));
+      margin: 0 auto;
+      padding: 24px 0 56px;
+    }
+
+    .hero,
+    .panel,
+    .card,
+    .drawer-card {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      backdrop-filter: blur(18px);
+      box-shadow: var(--shadow-card);
+    }
+
+    .hero {
+      position: relative;
+      overflow: hidden;
+      padding: 28px 28px 22px;
+      border-radius: var(--radius-xl);
+      animation: rise-in 420ms ease;
+    }
+
+    .hero::before {
+      content: "";
+      position: absolute;
+      inset: -20% auto auto -8%;
+      width: 240px;
+      height: 240px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(15, 118, 110, 0.16), transparent 68%);
+      pointer-events: none;
+    }
+
+    .eyebrow-row,
+    .hero-main,
+    .scenario-strip,
+    .metric-grid,
+    .principle-grid,
+    .compare-grid,
+    .card-head,
+    .log-meta,
+    .summary-list,
+    .badge-row,
+    .rule-list,
+    .decision-grid,
+    .drawer-head,
+    .drawer-stats,
+    .drawer-grid,
+    .raw-head,
+    .legend-row {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .eyebrow-row {
+      justify-content: space-between;
+      position: relative;
+      z-index: 1;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.76);
+      color: var(--text-secondary);
+      font-size: 12px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .eyebrow strong,
+    .status-pill strong {
+      color: var(--text-primary);
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: rgba(16, 32, 51, 0.92);
+      color: rgba(255, 255, 255, 0.82);
+      font-size: 12px;
+    }
+
+    .hero-main {
+      position: relative;
+      z-index: 1;
+      margin-top: 22px;
+      justify-content: space-between;
+      align-items: flex-start;
+    }
+
+    .hero-copy {
+      flex: 1 1 620px;
+      min-width: 280px;
+      max-width: 820px;
+    }
+
+    .hero-copy h1 {
+      margin: 0;
+      font-size: clamp(30px, 4vw, 48px);
+      line-height: 1.02;
+      letter-spacing: -0.04em;
+    }
+
+    .hero-copy p {
+      margin: 14px 0 0;
+      max-width: 760px;
+      color: var(--text-secondary);
+      font-size: 15px;
+      line-height: 1.8;
+    }
+
+    .hero-recommend {
+      flex: 0 0 340px;
+      max-width: 380px;
+      padding: 18px 18px 16px;
+      border-radius: 24px;
+      background:
+        linear-gradient(140deg, rgba(255, 255, 255, 0.96), rgba(239, 246, 255, 0.96)),
+        #fff;
+      border: 1px solid rgba(29, 78, 216, 0.16);
+      box-shadow: var(--shadow-soft);
+    }
+
+    .hero-recommend .label {
+      display: inline-flex;
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: var(--navy-soft);
+      color: var(--navy);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .hero-recommend strong {
+      display: block;
+      margin-top: 14px;
+      font-size: 24px;
+      line-height: 1.15;
+      letter-spacing: -0.03em;
+    }
+
+    .hero-recommend p {
+      margin: 10px 0 0;
+      color: var(--text-secondary);
+      font-size: 14px;
+      line-height: 1.7;
+    }
+
+    .metric-grid {
+      position: relative;
+      z-index: 1;
+      margin-top: 24px;
+      align-items: stretch;
+    }
+
+    .metric {
+      flex: 1 1 190px;
+      min-width: 190px;
+      padding: 16px 16px 14px;
+      border-radius: 20px;
+      background: rgba(255, 255, 255, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.5);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.72);
+    }
+
+    .metric span {
+      display: block;
+      color: var(--text-muted);
+      font-size: 12px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .metric strong {
+      display: block;
+      margin-top: 10px;
+      font-size: 28px;
+      letter-spacing: -0.04em;
+    }
+
+    .metric em {
+      display: block;
+      margin-top: 6px;
+      color: var(--text-secondary);
+      font-size: 13px;
+      font-style: normal;
+      line-height: 1.6;
+    }
+
+    .panel {
+      margin-top: 16px;
+      padding: 18px 20px;
+      border-radius: var(--radius-lg);
+      animation: rise-in 420ms ease backwards;
+    }
+
+    .panel-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      align-items: flex-start;
+      flex-wrap: wrap;
+    }
+
+    .panel-head h2,
+    .card-head h3,
+    .decision-card h2,
+    .drawer-title {
+      margin: 0;
+      letter-spacing: -0.03em;
+    }
+
+    .panel-head h2 {
+      font-size: 20px;
+    }
+
+    .panel-head p {
+      margin: 8px 0 0;
+      max-width: 760px;
+      color: var(--text-secondary);
+      line-height: 1.7;
+      font-size: 14px;
+    }
+
+    .scenario-strip {
+      margin-top: 18px;
+    }
+
+    .scenario-button {
+      position: relative;
+      min-width: 188px;
+      padding: 14px 16px;
+      border-radius: 18px;
+      background: rgba(248, 250, 252, 0.9);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      text-align: left;
+      transition: transform 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
+    }
+
+    .scenario-button:hover {
+      transform: translateY(-2px);
+      border-color: rgba(29, 78, 216, 0.26);
+      box-shadow: 0 12px 22px rgba(30, 41, 59, 0.08);
+    }
+
+    .scenario-button.is-active {
+      border-color: rgba(29, 78, 216, 0.28);
+      background:
+        linear-gradient(135deg, rgba(239, 246, 255, 0.96), rgba(245, 247, 250, 0.94));
+      box-shadow: inset 0 0 0 1px rgba(29, 78, 216, 0.05);
+    }
+
+    .scenario-button .scenario-label {
+      display: block;
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    .scenario-button .scenario-desc {
+      display: block;
+      margin-top: 6px;
+      color: var(--text-secondary);
+      font-size: 12px;
+      line-height: 1.6;
+    }
+
+    .scenario-button .scenario-index {
+      position: absolute;
+      top: 12px;
+      right: 14px;
+      color: rgba(29, 78, 216, 0.22);
+      font-family: var(--mono);
+      font-size: 24px;
+      font-weight: 700;
+    }
+
+    .legend-row {
+      margin-top: 18px;
+      align-items: stretch;
+    }
+
+    .legend-card {
+      flex: 1 1 200px;
+      min-width: 180px;
+      padding: 14px 16px;
+      border-radius: 18px;
+      background: var(--surface-muted);
+      border: 1px solid rgba(148, 163, 184, 0.14);
+    }
+
+    .legend-card span {
+      display: block;
+      color: var(--text-muted);
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    .legend-card strong {
+      display: block;
+      margin-top: 8px;
+      font-size: 18px;
+      line-height: 1.35;
+    }
+
+    .legend-card em {
+      display: block;
+      margin-top: 6px;
+      color: var(--text-secondary);
+      font-style: normal;
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
+    .principle-grid {
+      margin-top: 18px;
+      align-items: stretch;
+    }
+
+    .principle {
+      flex: 1 1 260px;
+      min-width: 220px;
+      padding: 16px;
+      border-radius: 18px;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.98), rgba(248, 250, 252, 0.94));
+      border: 1px solid rgba(148, 163, 184, 0.12);
+    }
+
+    .principle .kicker {
+      display: inline-flex;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--teal-soft);
+      color: var(--teal);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .principle strong {
+      display: block;
+      margin-top: 12px;
+      font-size: 18px;
+    }
+
+    .principle p {
+      margin: 8px 0 0;
+      color: var(--text-secondary);
+      font-size: 13px;
+      line-height: 1.7;
+    }
+
+    .compare-grid {
+      margin-top: 18px;
+      align-items: stretch;
+    }
+
+    .card {
+      position: relative;
+      flex: 1 1 360px;
+      min-width: 320px;
+      padding: 18px;
+      border-radius: 26px;
+      animation: rise-in 460ms ease backwards;
+    }
+
+    .card[data-scheme="a"] {
+      animation-delay: 40ms;
+    }
+
+    .card[data-scheme="b"] {
+      animation-delay: 90ms;
+    }
+
+    .card[data-scheme="c"] {
+      animation-delay: 140ms;
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.98), rgba(247, 250, 255, 0.96));
+    }
+
+    .card-head {
+      justify-content: space-between;
+      align-items: flex-start;
+    }
+
+    .card-title {
+      min-width: 0;
+      flex: 1 1 auto;
+    }
+
+    .card-title h3 {
+      font-size: 22px;
+      line-height: 1.1;
+    }
+
+    .card-title p {
+      margin: 8px 0 0;
+      color: var(--text-secondary);
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
+    .scheme-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .scheme-chip.scheme-a {
+      background: rgba(226, 232, 240, 0.74);
+      color: #334155;
+    }
+
+    .scheme-chip.scheme-b {
+      background: var(--amber-soft);
+      color: var(--amber);
+    }
+
+    .scheme-chip.scheme-c {
+      background: var(--navy-soft);
+      color: var(--navy);
+    }
+
+    .badge-row {
+      margin-top: 14px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 7px 10px;
+      border-radius: 999px;
+      background: rgba(244, 247, 250, 0.98);
+      border: 1px solid rgba(148, 163, 184, 0.14);
+      color: var(--text-secondary);
+      font-size: 12px;
+    }
+
+    .log-shell {
+      margin-top: 16px;
+      border-radius: 22px;
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.98), rgba(246, 248, 252, 0.95));
+      overflow: hidden;
+    }
+
+    .log-meta {
+      justify-content: space-between;
+      padding: 14px 16px 0;
+      color: var(--text-secondary);
+      font-size: 12px;
+    }
+
+    .meta-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 8px;
+      border-radius: 999px;
+      background: rgba(16, 32, 51, 0.05);
+    }
+
+    .log-title {
+      padding: 10px 16px 0;
+      font-size: 17px;
+      font-weight: 700;
+      line-height: 1.4;
+    }
+
+    .log-subtitle {
+      padding: 8px 16px 0;
+      color: var(--text-secondary);
+      font-size: 13px;
+      line-height: 1.7;
+    }
+
+    .summary-list {
+      padding: 14px 16px 0;
+    }
+
+    .summary-stat {
+      min-width: 98px;
+      padding: 10px 12px;
+      border-radius: 16px;
+      background: rgba(248, 250, 252, 0.96);
+      border: 1px solid rgba(148, 163, 184, 0.12);
+    }
+
+    .summary-stat span {
+      display: block;
+      color: var(--text-muted);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .summary-stat strong {
+      display: block;
+      margin-top: 6px;
+      font-size: 16px;
+    }
+
+    .log-content {
+      position: relative;
+      margin: 14px 16px 16px;
+      padding: 14px;
+      border-radius: 18px;
+      background: #0f172a;
+      color: rgba(255, 255, 255, 0.88);
+      font-size: 13px;
+      line-height: 1.72;
+      font-family: var(--mono);
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .log-content.is-collapsed {
+      max-height: 216px;
+      overflow: hidden;
+    }
+
+    .log-content.is-collapsed::after {
+      content: "";
+      position: absolute;
+      inset: auto 0 0;
+      height: 84px;
+      background: linear-gradient(180deg, rgba(15, 23, 42, 0), rgba(15, 23, 42, 0.98));
+    }
+
+    .log-actions {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: center;
+      padding: 0 16px 16px;
+      flex-wrap: wrap;
+    }
+
+    .ghost-button,
+    .primary-button,
+    .secondary-button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 38px;
+      padding: 0 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      transition: transform 160ms ease, box-shadow 160ms ease, background 160ms ease;
+    }
+
+    .ghost-button:hover,
+    .primary-button:hover,
+    .secondary-button:hover {
+      transform: translateY(-1px);
+    }
+
+    .ghost-button {
+      background: rgba(15, 118, 110, 0.08);
+      color: var(--teal-strong);
+    }
+
+    .secondary-button {
+      background: rgba(15, 23, 42, 0.06);
+      color: var(--text-primary);
+    }
+
+    .primary-button {
+      background: linear-gradient(135deg, #1d4ed8, #0f766e);
+      color: white;
+      box-shadow: 0 12px 24px rgba(29, 78, 216, 0.18);
+    }
+
+    .meta-note {
+      color: var(--text-muted);
+      font-size: 12px;
+      line-height: 1.6;
+    }
+
+    .rule-list {
+      margin-top: 14px;
+      align-items: stretch;
+    }
+
+    .rule {
+      flex: 1 1 160px;
+      min-width: 150px;
+      padding: 14px;
+      border-radius: 18px;
+      background: rgba(248, 250, 252, 0.96);
+      border: 1px solid rgba(148, 163, 184, 0.12);
+    }
+
+    .rule span {
+      display: block;
+      color: var(--text-muted);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .rule strong {
+      display: block;
+      margin-top: 8px;
+      font-size: 15px;
+      line-height: 1.55;
+    }
+
+    .rule em {
+      display: block;
+      margin-top: 8px;
+      color: var(--text-secondary);
+      font-style: normal;
+      font-size: 12px;
+      line-height: 1.7;
+    }
+
+    .decision-grid {
+      margin-top: 18px;
+      align-items: stretch;
+    }
+
+    .decision-card {
+      flex: 1 1 360px;
+      min-width: 300px;
+      padding: 22px;
+      border-radius: 24px;
+      background: var(--surface-strong);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      box-shadow: var(--shadow-soft);
+    }
+
+    .decision-card h2 {
+      font-size: 22px;
+    }
+
+    .decision-card p {
+      margin: 10px 0 0;
+      color: var(--text-secondary);
+      font-size: 14px;
+      line-height: 1.8;
+    }
+
+    .decision-list {
+      display: grid;
+      gap: 12px;
+      margin-top: 16px;
+    }
+
+    .decision-item {
+      padding: 14px 16px;
+      border-radius: 18px;
+      background: rgba(244, 247, 250, 0.96);
+      border: 1px solid rgba(148, 163, 184, 0.12);
+    }
+
+    .decision-item strong {
+      display: block;
+      font-size: 15px;
+    }
+
+    .decision-item span,
+    .decision-item code {
+      display: block;
+      margin-top: 7px;
+      color: var(--text-secondary);
+      font-size: 13px;
+      line-height: 1.7;
+    }
+
+    .decision-item code {
+      padding: 10px 12px;
+      border-radius: 14px;
+      background: #0f172a;
+      color: rgba(255, 255, 255, 0.88);
+      font-family: var(--mono);
+      font-size: 12px;
+      overflow-x: auto;
+    }
+
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      display: none;
+      align-items: stretch;
+      justify-content: flex-end;
+      background: rgba(15, 23, 42, 0.32);
+      backdrop-filter: blur(6px);
+      z-index: 20;
+    }
+
+    .drawer-backdrop.is-visible {
+      display: flex;
+    }
+
+    .drawer-card {
+      width: min(560px, 100vw);
+      height: 100vh;
+      padding: 24px;
+      border-radius: 28px 0 0 28px;
+      background: rgba(250, 252, 255, 0.98);
+      box-shadow: var(--shadow-drawer);
+      overflow-y: auto;
+      animation: slide-in 240ms ease;
+    }
+
+    .drawer-head {
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 18px;
+    }
+
+    .drawer-title {
+      font-size: 28px;
+      line-height: 1.08;
+    }
+
+    .drawer-desc {
+      margin: 10px 0 0;
+      color: var(--text-secondary);
+      font-size: 14px;
+      line-height: 1.8;
+    }
+
+    .close-button {
+      width: 42px;
+      height: 42px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.06);
+      color: var(--text-primary);
+      font-size: 18px;
+      font-weight: 700;
+    }
+
+    .drawer-stats {
+      margin-top: 20px;
+      align-items: stretch;
+    }
+
+    .drawer-stat {
+      flex: 1 1 120px;
+      min-width: 112px;
+      padding: 14px;
+      border-radius: 18px;
+      background: white;
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      box-shadow: var(--shadow-soft);
+    }
+
+    .drawer-stat span {
+      display: block;
+      color: var(--text-muted);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    .drawer-stat strong {
+      display: block;
+      margin-top: 8px;
+      font-size: 18px;
+    }
+
+    .drawer-grid {
+      margin-top: 18px;
+      align-items: stretch;
+    }
+
+    .drawer-block {
+      flex: 1 1 240px;
+      min-width: 220px;
+      padding: 16px;
+      border-radius: 20px;
+      background: white;
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      box-shadow: var(--shadow-soft);
+    }
+
+    .drawer-block h4,
+    .raw-head h4 {
+      margin: 0;
+      font-size: 16px;
+    }
+
+    .drawer-block p {
+      margin: 8px 0 0;
+      color: var(--text-secondary);
+      font-size: 13px;
+      line-height: 1.7;
+    }
+
+    .mini-list {
+      display: grid;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .mini-item {
+      padding: 12px;
+      border-radius: 16px;
+      background: rgba(248, 250, 252, 0.96);
+      border: 1px solid rgba(148, 163, 184, 0.12);
+    }
+
+    .mini-item strong {
+      display: block;
+      font-size: 14px;
+      line-height: 1.6;
+    }
+
+    .mini-item span {
+      display: block;
+      margin-top: 5px;
+      color: var(--text-secondary);
+      font-size: 12px;
+      line-height: 1.7;
+    }
+
+    .tone-danger {
+      color: var(--rose);
+    }
+
+    .tone-success {
+      color: var(--teal);
+    }
+
+    .raw-shell {
+      margin-top: 18px;
+      padding: 16px;
+      border-radius: 20px;
+      background: #0f172a;
+      color: rgba(255, 255, 255, 0.9);
+      font-family: var(--mono);
+      font-size: 12px;
+      line-height: 1.7;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .copy-feedback {
+      color: var(--teal);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    @keyframes rise-in {
+      from {
+        opacity: 0;
+        transform: translateY(14px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @keyframes slide-in {
+      from {
+        opacity: 0;
+        transform: translateX(28px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateX(0);
+      }
+    }
+
+    @media (max-width: 1180px) {
+      .hero-main {
+        flex-direction: column;
+      }
+
+      .hero-recommend {
+        max-width: none;
+        width: 100%;
+      }
+    }
+
+    @media (max-width: 860px) {
+      .page {
+        width: min(100% - 20px, 1440px);
+        padding-top: 14px;
+      }
+
+      .hero,
+      .panel,
+      .card {
+        padding-left: 16px;
+        padding-right: 16px;
+      }
+
+      .card,
+      .decision-card {
+        min-width: 100%;
+      }
+
+      .drawer-card {
+        padding: 18px;
+        border-radius: 24px 0 0 24px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <section class="hero">
+      <div class="eyebrow-row">
+        <div class="eyebrow">
+          <strong>WMS</strong>
+          <span>/ 调拨单详情 / 操作日志方案评审 Demo</span>
+        </div>
+        <div class="status-pill">
+          <strong>目标</strong>
+          <span>研发对齐交互规则，不是直接定视觉稿</span>
+        </div>
+      </div>
+
+      <div class="hero-main">
+        <div class="hero-copy">
+          <h1>合并调拨单操作日志方案对比</h1>
+          <p>
+            当前问题不是“超过 8 行要不要截断”，而是操作日志同时承担了摘要展示和审计追溯两种职责。
+            这页用同一组“合并调拨单”日志，横向对比 3 种展示方式，帮助研发快速判断实现边界。
+          </p>
+        </div>
+        <div class="hero-recommend">
+          <span class="label">推荐方案</span>
+          <strong>方案 C: 摘要日志 + 查看完整 + 抽屉明细</strong>
+          <p>
+            默认保留详情页的阅读效率，完整日志通过抽屉承接，支持结构化明细和原始日志并存，
+            最适合批量操作、异常追溯和后续能力复用。
+          </p>
+        </div>
+      </div>
+
+      <div class="metric-grid" id="metricGrid"></div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <div>
+          <h2>场景切换</h2>
+          <p id="scenarioSummary">
+            使用同一套界面，观察正常合并、超长日志和部分失败时，三种方案分别会如何表现。
+          </p>
+        </div>
+      </div>
+      <div class="scenario-strip" id="scenarioButtons"></div>
+      <div class="legend-row" id="legendRow"></div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <div>
+          <h2>这次评审想确认什么</h2>
+          <p>
+            Demo 不回答后端怎么存，只回答前端怎么展示以及日志模型至少要支持到什么程度。
+          </p>
+        </div>
+      </div>
+      <div class="principle-grid">
+        <article class="principle">
+          <span class="kicker">原则 01</span>
+          <strong>默认先看结论，不先看原始大段文本</strong>
+          <p>详情页首先要服务仓库和运营的日常浏览，默认区块应该让人快速知道“做了什么、结果如何、影响多大”。</p>
+        </article>
+        <article class="principle">
+          <span class="kicker">原则 02</span>
+          <strong>完整日志必须存在，但不必默认铺满页面</strong>
+          <p>审计追溯是必要能力，但它应该由“查看完整”进入，而不是让每一条长日志都压垮详情页的纵向阅读节奏。</p>
+        </article>
+        <article class="principle">
+          <span class="kicker">原则 03</span>
+          <strong>批量操作日志要区分摘要层和单据层</strong>
+          <p>像“合并调拨单”这种批量动作，需要至少拆成汇总结果、单据明细、异常明细、原始日志四层信息。</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <div>
+          <h2>方案横向对比</h2>
+          <p>
+            三张卡片使用完全相同的数据。你应该重点比较页面干扰度、日志可读性、以及研发实现时规则是否清晰。
+          </p>
+        </div>
+      </div>
+      <div class="compare-grid">
+        <article class="card" data-scheme="a">
+          <div class="card-head">
+            <div class="card-title">
+              <h3>方案 A</h3>
+              <p>取消省略，详情页直接展示完整日志内容。</p>
+            </div>
+            <span class="scheme-chip scheme-a">全文默认铺开</span>
+          </div>
+          <div class="badge-row">
+            <span class="badge">优点: 最直接</span>
+            <span class="badge">问题: 页面会被长日志拉爆</span>
+          </div>
+          <div class="log-shell">
+            <div class="log-meta">
+              <div class="meta-pill" id="metaA"></div>
+              <div class="meta-pill" id="operatorA"></div>
+            </div>
+            <div class="log-title" id="titleA"></div>
+            <div class="log-subtitle" id="summaryA"></div>
+            <pre class="log-content" id="contentA"></pre>
+          </div>
+          <div class="rule-list">
+            <div class="rule">
+              <span>默认态</span>
+              <strong>不截断，不隐藏，不分层</strong>
+              <em>日志一长，整个详情页高度被迅速拉高。</em>
+            </div>
+            <div class="rule">
+              <span>适合场景</span>
+              <strong>很少见的技术排障页</strong>
+              <em>不适合仓库详情页这种高频浏览场景。</em>
+            </div>
+          </div>
+        </article>
+
+        <article class="card" data-scheme="b">
+          <div class="card-head">
+            <div class="card-title">
+              <h3>方案 B</h3>
+              <p>保留摘要，点击后在页面内展开完整日志。</p>
+            </div>
+            <span class="scheme-chip scheme-b">页内展开</span>
+          </div>
+          <div class="badge-row">
+            <span class="badge">优点: 实现简单</span>
+            <span class="badge">问题: 只能解决“看全”，不能解决“看乱”</span>
+          </div>
+          <div class="log-shell">
+            <div class="log-meta">
+              <div class="meta-pill" id="metaB"></div>
+              <div class="meta-pill" id="operatorB"></div>
+            </div>
+            <div class="log-title" id="titleB"></div>
+            <div class="log-subtitle" id="summaryB"></div>
+            <pre class="log-content is-collapsed" id="contentB"></pre>
+            <div class="log-actions">
+              <span class="meta-note" id="inlineHint">默认只看前 8 行，展开后仍然是一整段文本。</span>
+              <button class="ghost-button" id="toggleInlineButton" type="button">展开全文</button>
+            </div>
+          </div>
+          <div class="rule-list">
+            <div class="rule">
+              <span>默认态</span>
+              <strong>保留摘要，超长时页内展开</strong>
+              <em>比方案 A 好，但仍然会在展开后打断详情页阅读节奏。</em>
+            </div>
+            <div class="rule">
+              <span>适合场景</span>
+              <strong>中等长度、偶发查看完整日志</strong>
+              <em>如果后续还有更多批量动作，规则会逐步变得不够用。</em>
+            </div>
+          </div>
+        </article>
+
+        <article class="card" data-scheme="c">
+          <div class="card-head">
+            <div class="card-title">
+              <h3>方案 C</h3>
+              <p>详情页只承接摘要，完整内容进入抽屉，明细按结构拆开。</p>
+            </div>
+            <span class="scheme-chip scheme-c">推荐</span>
+          </div>
+          <div class="badge-row">
+            <span class="badge">优点: 读写分层清晰</span>
+            <span class="badge">优点: 便于复用到其他批量操作</span>
+          </div>
+          <div class="log-shell">
+            <div class="log-meta">
+              <div class="meta-pill" id="metaC"></div>
+              <div class="meta-pill" id="operatorC"></div>
+            </div>
+            <div class="log-title" id="titleC"></div>
+            <div class="log-subtitle" id="summaryC"></div>
+            <div class="summary-list" id="summaryCardsC"></div>
+            <pre class="log-content is-collapsed" id="contentC"></pre>
+            <div class="log-actions">
+              <span class="meta-note" id="drawerHint">详情页只看结论，完整追溯进入右侧抽屉。</span>
+              <div class="badge-row" style="margin-top:0;">
+                <button class="secondary-button" id="copySummaryButton" type="button">复制摘要</button>
+                <button class="primary-button" id="openDrawerButton" type="button">查看完整</button>
+              </div>
+            </div>
+          </div>
+          <div class="rule-list">
+            <div class="rule">
+              <span>默认态</span>
+              <strong>摘要日志只展示结果、数量和影响对象</strong>
+              <em>固定高度，详情页始终保持稳态，不因单条日志长度失控。</em>
+            </div>
+            <div class="rule">
+              <span>完整态</span>
+              <strong>抽屉内按“汇总 / 明细 / 异常 / 原始日志”分层</strong>
+              <em>研发可把 payload 结构稳定下来，后续拆单、批量关闭也能复用。</em>
+            </div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <div>
+          <h2>研发落地建议</h2>
+          <p>
+            如果按推荐方案实现，前端不应该只拿一段已经拼好的长字符串，而应该至少拿到摘要文本、统计数字、结构化明细和原始日志。
+          </p>
+        </div>
+      </div>
+      <div class="decision-grid">
+        <article class="decision-card">
+          <h2>推荐交互规则</h2>
+          <div class="decision-list">
+            <div class="decision-item">
+              <strong>1. 默认只展示摘要日志</strong>
+              <span>格式建议：动作结果 + 处理数量 + 成功/失败数 + 目标单号。不要直接把原始拼接文本塞进详情页。</span>
+            </div>
+            <div class="decision-item">
+              <strong>2. 超长日志统一走“查看完整”</strong>
+              <span>不再依赖“超过 8 行直接省略号”这一条单一规则，而是把完整态交给抽屉承接。</span>
+            </div>
+            <div class="decision-item">
+              <strong>3. 批量动作必须区分主日志和子日志</strong>
+              <span>主日志解决“这次动作整体如何”，子日志解决“每张单据具体怎样”。</span>
+            </div>
+          </div>
+        </article>
+
+        <article class="decision-card">
+          <h2>建议的数据形态</h2>
+          <div class="decision-list">
+            <div class="decision-item">
+              <strong>接口字段建议</strong>
+              <code>{
+  "summaryText": "合并调拨单成功，共处理 10 张，成功 7 张，失败 1 张，跳过 2 张",
+  "rawContent": "...原始日志全文...",
+  "stats": { "processed": 10, "success": 7, "failed": 1, "skipped": 2 },
+  "detailItems": [...],
+  "errorItems": [...]
+}</code>
+            </div>
+            <div class="decision-item">
+              <strong>前端职责建议</strong>
+              <span>前端负责摘要展示、抽屉交互和结构化分区，不负责重新解析原始日志文本。</span>
+            </div>
+            <div class="decision-item">
+              <strong>后续复用建议</strong>
+              <span>拆单、批量关闭、批量收货、批量取消等动作，都可沿用同一套“摘要 + 完整抽屉”的展示协议。</span>
+            </div>
+          </div>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <div class="drawer-backdrop" id="drawerBackdrop" aria-hidden="true">
+    <aside class="drawer-card" aria-labelledby="drawerTitle" aria-modal="true" role="dialog">
+      <div class="drawer-head">
+        <div>
+          <h2 class="drawer-title" id="drawerTitle">完整日志</h2>
+          <p class="drawer-desc" id="drawerDesc"></p>
+        </div>
+        <button class="close-button" id="closeDrawerButton" type="button" aria-label="关闭">×</button>
+      </div>
+
+      <div class="drawer-stats" id="drawerStats"></div>
+
+      <div class="drawer-grid">
+        <section class="drawer-block">
+          <h4>合并前单据</h4>
+          <p>按单据粒度展示处理结果，帮助研发确认抽屉里应承接的明细层级。</p>
+          <div class="mini-list" id="sourceOrderList"></div>
+        </section>
+
+        <section class="drawer-block">
+          <h4>异常 / 跳过明细</h4>
+          <p>这里只展示失败和跳过项，不把成功项和异常项混在一起。</p>
+          <div class="mini-list" id="errorOrderList"></div>
+        </section>
+      </div>
+
+      <div class="drawer-grid">
+        <section class="drawer-block">
+          <h4>SKU 影响摘要</h4>
+          <p>如果业务方要看影响范围，建议用结构化字段展示，不直接从原始日志里人工找。</p>
+          <div class="mini-list" id="skuImpactList"></div>
+        </section>
+
+        <section class="drawer-block">
+          <div class="raw-head">
+            <h4>原始日志</h4>
+            <button class="secondary-button" id="copyRawButton" type="button">复制完整日志</button>
+            <span class="copy-feedback" id="copyFeedback"></span>
+          </div>
+          <pre class="raw-shell" id="rawContent"></pre>
+        </section>
+      </div>
+    </aside>
+  </div>
+
+  <script>
+    const scenarios = {
+      normal: {
+        id: "normal",
+        index: "01",
+        label: "正常合并",
+        description: "3 张调拨单全部成功，日志长度适中。",
+        summary:
+          "适合作为基线场景。即使日志不长，也能看出方案 C 的摘要层和结构化层更清晰。",
+        metrics: [
+          { label: "处理单据", value: "3 张", hint: "全部成功，无异常分支" },
+          { label: "日志长度", value: "6 行", hint: "不算超长，但已有批量动作特征" },
+          { label: "目标单号", value: "TRF240408-021", hint: "新调拨单在摘要里即可确认" },
+          { label: "评审重点", value: "基线", hint: "看三种方案的默认阅读效率差异" }
+        ],
+        legends: [
+          { label: "动作结果", value: "成功", hint: "不需要强追溯时，仓库更关心结论是否一眼可见" },
+          { label: "触发特征", value: "批量 3 单", hint: "日志开始出现列表化信息，但仍然可以人工阅读" },
+          { label: "推荐观察点", value: "默认态", hint: "哪种方案在不点任何操作的前提下更易懂" }
+        ],
+        log: {
+          time: "2026-04-08 14:21:36",
+          operator: "陈秀 / 深圳仓",
+          title: "合并调拨单成功，生成目标单号 TRF240408-021",
+          summary:
+            "共处理 3 张调拨单，全部合并成功，生成 1 张新调拨单，涉及 6 个 SKU、128 件商品。",
+          stats: [
+            { label: "处理", value: "3 张" },
+            { label: "成功", value: "3 张" },
+            { label: "失败", value: "0 张" }
+          ],
+          fullText:
+            "2026-04-08 14:21:36 仓库【深圳仓】操作人【陈秀】执行【合并调拨单】\n" +
+            "处理结果：成功\n" +
+            "合并前单据：TRF240408-013、TRF240408-016、TRF240408-019\n" +
+            "合并后单据：TRF240408-021\n" +
+            "SKU 影响：6 个 SKU，共 128 件\n" +
+            "备注：源单状态已更新为“已合并”，新单已进入待审核状态",
+          sourceOrders: [
+            { title: "TRF240408-013", detail: "成功并入目标单，来源仓 深圳仓，计划 42 件" },
+            { title: "TRF240408-016", detail: "成功并入目标单，来源仓 深圳仓，计划 51 件" },
+            { title: "TRF240408-019", detail: "成功并入目标单，来源仓 深圳仓，计划 35 件" }
+          ],
+          errors: [
+            { title: "无异常明细", detail: "本次合并全部成功，抽屉中的异常区可以为空态展示。" }
+          ],
+          skuImpact: [
+            { title: "SKU-AX21 / 蓝牙耳机", detail: "计划 28 件，目标库位待分配" },
+            { title: "SKU-BT10 / 充电盒", detail: "计划 40 件，保留批次信息" },
+            { title: "其余 4 个 SKU", detail: "合计 60 件，规则与目标单保持一致" }
+          ]
+        }
+      },
+      long: {
+        id: "long",
+        index: "02",
+        label: "超长日志",
+        description: "10 张调拨单全部成功，日志超过 8 行。",
+        summary:
+          "这是当前最容易引发争议的场景。方案 A 会明显拉长页面，方案 B 解决了可看全，但方案 C 更适合高频详情页。",
+        metrics: [
+          { label: "处理单据", value: "10 张", hint: "批量合并开始显著放大日志长度" },
+          { label: "日志长度", value: "14 行", hint: "超过当前省略号规则阈值" },
+          { label: "影响 SKU", value: "18 个", hint: "不适合把所有细节都留在默认视图" },
+          { label: "评审重点", value: "超长态", hint: "看页面是否被单条日志拖垮" }
+        ],
+        legends: [
+          { label: "动作结果", value: "成功", hint: "成功不是问题，问题在于成功日志也会非常长" },
+          { label: "触发特征", value: "超过 8 行", hint: "当前规则只会省略，但业务方仍然要看完整内容" },
+          { label: "推荐观察点", value: "页面干扰度", hint: "哪种方案更不影响详情页其他信息区块" }
+        ],
+        log: {
+          time: "2026-04-08 16:07:19",
+          operator: "王莉 / 华南中转仓",
+          title: "合并调拨单成功，10 张源单汇总为 TRF240408-105",
+          summary:
+            "共处理 10 张调拨单，全部合并成功，生成目标单号 TRF240408-105，涉及 18 个 SKU、612 件商品。",
+          stats: [
+            { label: "处理", value: "10 张" },
+            { label: "成功", value: "10 张" },
+            { label: "失败", value: "0 张" }
+          ],
+          fullText:
+            "2026-04-08 16:07:19 仓库【华南中转仓】操作人【王莉】执行【合并调拨单】\n" +
+            "处理结果：成功\n" +
+            "合并前单据：TRF240408-081、TRF240408-082、TRF240408-083、TRF240408-084、TRF240408-086\n" +
+            "合并前单据（续）：TRF240408-088、TRF240408-091、TRF240408-094、TRF240408-097、TRF240408-100\n" +
+            "合并后单据：TRF240408-105\n" +
+            "SKU 影响：18 个 SKU，共 612 件\n" +
+            "源单处理：10 张源单状态统一更新为“已合并”\n" +
+            "库存影响：保留原计划数量与批次信息，待目标单审核后继续流转\n" +
+            "业务备注：同货主、同来源仓、同目标仓、同运输方式，满足批量合并规则\n" +
+            "系统备注：已写入目标单单头备注，保留源单号映射关系\n" +
+            "系统备注：已生成子明细 28 行\n" +
+            "系统备注：已同步写入操作日志索引\n" +
+            "系统备注：前端详情页默认展示摘要，可通过“查看完整”进入结构化明细\n" +
+            "最终结果：操作完成",
+          sourceOrders: [
+            { title: "TRF240408-081 ~ TRF240408-084", detail: "4 张源单成功并入目标单，累计 248 件" },
+            { title: "TRF240408-086 / 088 / 091", detail: "3 张源单成功并入目标单，累计 207 件" },
+            { title: "TRF240408-094 / 097 / 100", detail: "3 张源单成功并入目标单，累计 157 件" }
+          ],
+          errors: [
+            { title: "无异常明细", detail: "虽然没有失败项，但仍然需要查看完整映射关系和影响明细。" }
+          ],
+          skuImpact: [
+            { title: "18 个 SKU", detail: "新增目标单明细 28 行，SKU 聚合后写入目标单" },
+            { title: "库存影响", detail: "原批次、货主、运输方式继承，待审核后继续下游流转" },
+            { title: "映射关系", detail: "源单号与目标单号的映射保留在结构化明细中" }
+          ]
+        }
+      },
+      partial: {
+        id: "partial",
+        index: "03",
+        label: "部分失败",
+        description: "10 张单据中成功 7 张、失败 1 张、跳过 2 张。",
+        summary:
+          "这是最能体现结构化日志价值的场景。如果仍然只展示一大段文本，仓库很难迅速分辨哪些单据失败、为什么失败。",
+        metrics: [
+          { label: "处理单据", value: "10 张", hint: "批量场景下最容易出现部分失败" },
+          { label: "结果分布", value: "7/1/2", hint: "成功 7，失败 1，跳过 2" },
+          { label: "日志长度", value: "16 行", hint: "除了长，还包含混合状态" },
+          { label: "评审重点", value: "可追溯", hint: "能否快速定位失败和跳过原因" }
+        ],
+        legends: [
+          { label: "动作结果", value: "部分成功", hint: "需要把整体结果和单据级结果分开说" },
+          { label: "触发特征", value: "混合状态", hint: "长文本中最容易丢掉失败项和跳过原因" },
+          { label: "推荐观察点", value: "异常分层", hint: "看异常区和原始日志区是否各司其职" }
+        ],
+        log: {
+          time: "2026-04-08 18:42:08",
+          operator: "李彤 / 广州仓",
+          title: "合并调拨单部分成功，生成目标单号 TRF240408-132",
+          summary:
+            "共处理 10 张调拨单，成功 7 张，失败 1 张，跳过 2 张，生成目标单号 TRF240408-132。",
+          stats: [
+            { label: "成功", value: "7 张" },
+            { label: "失败", value: "1 张" },
+            { label: "跳过", value: "2 张" }
+          ],
+          fullText:
+            "2026-04-08 18:42:08 仓库【广州仓】操作人【李彤】执行【合并调拨单】\n" +
+            "处理结果：部分成功\n" +
+            "合并成功单据：TRF240408-111、TRF240408-112、TRF240408-113、TRF240408-114、TRF240408-116、TRF240408-118、TRF240408-119\n" +
+            "合并失败单据：TRF240408-115，失败原因：目标仓不一致\n" +
+            "跳过单据：TRF240408-117，跳过原因：单据状态为“已关闭”\n" +
+            "跳过单据：TRF240408-120，跳过原因：运输方式不一致\n" +
+            "合并后单据：TRF240408-132\n" +
+            "SKU 影响：12 个 SKU，共 368 件\n" +
+            "源单处理：成功并入的 7 张源单状态更新为“已合并”\n" +
+            "异常处理：失败单据保持原状态，需人工调整后重试\n" +
+            "异常处理：跳过单据不写入目标单，保留原状态和日志说明\n" +
+            "系统备注：已写入成功/失败/跳过统计数字\n" +
+            "系统备注：已生成目标单单头备注并同步映射关系\n" +
+            "系统备注：已记录失败原因与跳过原因\n" +
+            "最终结果：操作完成，需关注异常项",
+          sourceOrders: [
+            { title: "成功 7 张", detail: "目标单 TRF240408-132 已生成，成功单据状态改为已合并" },
+            { title: "失败 1 张 / TRF240408-115", detail: "目标仓不一致，未写入目标单，需人工调整" },
+            { title: "跳过 2 张 / TRF240408-117、120", detail: "状态关闭或运输方式不一致，原单保持不变" }
+          ],
+          errors: [
+            { title: "TRF240408-115", detail: "失败：目标仓不一致，不能与其余源单合并", tone: "danger" },
+            { title: "TRF240408-117", detail: "跳过：单据状态为已关闭", tone: "danger" },
+            { title: "TRF240408-120", detail: "跳过：运输方式与目标批次不一致", tone: "danger" }
+          ],
+          skuImpact: [
+            { title: "成功写入", detail: "12 个 SKU，共 368 件写入目标单" },
+            { title: "失败保留", detail: "失败/跳过单据未计入目标单数量" },
+            { title: "建议展示", detail: "摘要层展示 7/1/2，抽屉层展示失败原因与跳过原因" }
+          ]
+        }
+      }
+    };
+
+    const state = {
+      activeScenario: "long",
+      inlineExpanded: false
+    };
+
+    const metricGrid = document.getElementById("metricGrid");
+    const scenarioButtons = document.getElementById("scenarioButtons");
+    const legendRow = document.getElementById("legendRow");
+    const scenarioSummary = document.getElementById("scenarioSummary");
+
+    const metaA = document.getElementById("metaA");
+    const operatorA = document.getElementById("operatorA");
+    const titleA = document.getElementById("titleA");
+    const summaryA = document.getElementById("summaryA");
+    const contentA = document.getElementById("contentA");
+
+    const metaB = document.getElementById("metaB");
+    const operatorB = document.getElementById("operatorB");
+    const titleB = document.getElementById("titleB");
+    const summaryB = document.getElementById("summaryB");
+    const contentB = document.getElementById("contentB");
+    const inlineHint = document.getElementById("inlineHint");
+    const toggleInlineButton = document.getElementById("toggleInlineButton");
+
+    const metaC = document.getElementById("metaC");
+    const operatorC = document.getElementById("operatorC");
+    const titleC = document.getElementById("titleC");
+    const summaryC = document.getElementById("summaryC");
+    const summaryCardsC = document.getElementById("summaryCardsC");
+    const contentC = document.getElementById("contentC");
+    const drawerHint = document.getElementById("drawerHint");
+    const openDrawerButton = document.getElementById("openDrawerButton");
+    const copySummaryButton = document.getElementById("copySummaryButton");
+
+    const drawerBackdrop = document.getElementById("drawerBackdrop");
+    const drawerTitle = document.getElementById("drawerTitle");
+    const drawerDesc = document.getElementById("drawerDesc");
+    const drawerStats = document.getElementById("drawerStats");
+    const sourceOrderList = document.getElementById("sourceOrderList");
+    const errorOrderList = document.getElementById("errorOrderList");
+    const skuImpactList = document.getElementById("skuImpactList");
+    const rawContent = document.getElementById("rawContent");
+    const copyRawButton = document.getElementById("copyRawButton");
+    const copyFeedback = document.getElementById("copyFeedback");
+    const closeDrawerButton = document.getElementById("closeDrawerButton");
+
+    function renderScenarioButtons() {
+      scenarioButtons.innerHTML = "";
+      Object.values(scenarios).forEach((scenario) => {
+        const button = document.createElement("button");
+        button.className = "scenario-button";
+        if (scenario.id === state.activeScenario) {
+          button.classList.add("is-active");
+        }
+        button.type = "button";
+        button.innerHTML = `
+          <span class="scenario-index">${scenario.index}</span>
+          <span class="scenario-label">${scenario.label}</span>
+          <span class="scenario-desc">${scenario.description}</span>
+        `;
+        button.addEventListener("click", () => {
+          state.activeScenario = scenario.id;
+          state.inlineExpanded = false;
+          closeDrawer();
+          render();
+        });
+        scenarioButtons.appendChild(button);
+      });
+    }
+
+    function renderMetrics(scenario) {
+      metricGrid.innerHTML = "";
+      scenario.metrics.forEach((metric) => {
+        const node = document.createElement("div");
+        node.className = "metric";
+        node.innerHTML = `
+          <span>${metric.label}</span>
+          <strong>${metric.value}</strong>
+          <em>${metric.hint}</em>
+        `;
+        metricGrid.appendChild(node);
+      });
+    }
+
+    function renderLegends(scenario) {
+      legendRow.innerHTML = "";
+      scenario.legends.forEach((legend) => {
+        const node = document.createElement("div");
+        node.className = "legend-card";
+        node.innerHTML = `
+          <span>${legend.label}</span>
+          <strong>${legend.value}</strong>
+          <em>${legend.hint}</em>
+        `;
+        legendRow.appendChild(node);
+      });
+    }
+
+    function renderSharedMeta(targetMeta, targetOperator, log) {
+      targetMeta.textContent = `${log.time} · ${log.title.includes("部分成功") ? "部分成功" : "操作记录"}`;
+      targetOperator.textContent = log.operator;
+    }
+
+    function truncateTextByLines(text, lines) {
+      const textLines = text.split("\n");
+      if (textLines.length <= lines) {
+        return text;
+      }
+      return `${textLines.slice(0, lines).join("\n")}\n……`;
+    }
+
+    function renderDrawer(log) {
+      drawerTitle.textContent = log.title;
+      drawerDesc.textContent = `${log.summary} 这里不是为了“再展示一次全文”，而是为了把完整追溯信息拆成研发可落地的结构。`;
+
+      drawerStats.innerHTML = "";
+      log.stats.forEach((stat) => {
+        const statNode = document.createElement("div");
+        statNode.className = "drawer-stat";
+        statNode.innerHTML = `
+          <span>${stat.label}</span>
+          <strong>${stat.value}</strong>
+        `;
+        drawerStats.appendChild(statNode);
+      });
+
+      sourceOrderList.innerHTML = "";
+      log.sourceOrders.forEach((item) => {
+        const node = document.createElement("div");
+        node.className = "mini-item";
+        node.innerHTML = `
+          <strong>${item.title}</strong>
+          <span>${item.detail}</span>
+        `;
+        sourceOrderList.appendChild(node);
+      });
+
+      errorOrderList.innerHTML = "";
+      log.errors.forEach((item) => {
+        const toneClass = item.tone === "danger" ? " tone-danger" : "";
+        const node = document.createElement("div");
+        node.className = "mini-item";
+        node.innerHTML = `
+          <strong class="${toneClass.trim()}">${item.title}</strong>
+          <span>${item.detail}</span>
+        `;
+        errorOrderList.appendChild(node);
+      });
+
+      skuImpactList.innerHTML = "";
+      log.skuImpact.forEach((item) => {
+        const node = document.createElement("div");
+        node.className = "mini-item";
+        node.innerHTML = `
+          <strong>${item.title}</strong>
+          <span>${item.detail}</span>
+        `;
+        skuImpactList.appendChild(node);
+      });
+
+      rawContent.textContent = log.fullText;
+      copyFeedback.textContent = "";
+    }
+
+    function renderSummaryCards(log) {
+      summaryCardsC.innerHTML = "";
+      log.stats.forEach((stat) => {
+        const node = document.createElement("div");
+        node.className = "summary-stat";
+        node.innerHTML = `
+          <span>${stat.label}</span>
+          <strong>${stat.value}</strong>
+        `;
+        summaryCardsC.appendChild(node);
+      });
+    }
+
+    function render() {
+      const scenario = scenarios[state.activeScenario];
+      const { log } = scenario;
+
+      scenarioSummary.textContent = scenario.summary;
+      renderScenarioButtons();
+      renderMetrics(scenario);
+      renderLegends(scenario);
+
+      renderSharedMeta(metaA, operatorA, log);
+      titleA.textContent = log.title;
+      summaryA.textContent = log.summary;
+      contentA.textContent = log.fullText;
+
+      renderSharedMeta(metaB, operatorB, log);
+      titleB.textContent = log.title;
+      summaryB.textContent = log.summary;
+      contentB.textContent = state.inlineExpanded ? log.fullText : truncateTextByLines(log.fullText, 8);
+      contentB.classList.toggle("is-collapsed", !state.inlineExpanded);
+      toggleInlineButton.textContent = state.inlineExpanded ? "收起全文" : "展开全文";
+      inlineHint.textContent = state.inlineExpanded
+        ? "展开后可以看全，但详情页会被单条日志拉长。"
+        : "默认只看前 8 行，展开后仍然是一整段文本。";
+
+      renderSharedMeta(metaC, operatorC, log);
+      titleC.textContent = log.title;
+      summaryC.textContent = log.summary;
+      renderSummaryCards(log);
+      contentC.textContent = truncateTextByLines(log.fullText, 4);
+      contentC.classList.add("is-collapsed");
+      drawerHint.textContent = scenario.id === "partial"
+        ? "部分成功场景下，失败/跳过原因应进入抽屉的异常区，不建议继续塞在摘要层。"
+        : "详情页只看结论和统计，完整追溯进入抽屉查看结构化明细。";
+
+      renderDrawer(log);
+    }
+
+    function openDrawer() {
+      drawerBackdrop.classList.add("is-visible");
+      drawerBackdrop.setAttribute("aria-hidden", "false");
+    }
+
+    function closeDrawer() {
+      drawerBackdrop.classList.remove("is-visible");
+      drawerBackdrop.setAttribute("aria-hidden", "true");
+    }
+
+    async function writeToClipboard(text, feedbackText) {
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(text);
+          copyFeedback.textContent = feedbackText;
+          window.setTimeout(() => {
+            copyFeedback.textContent = "";
+          }, 1800);
+        } else {
+          copyFeedback.textContent = "当前浏览器不支持复制";
+        }
+      } catch (error) {
+        copyFeedback.textContent = "复制失败，请手动复制";
+      }
+    }
+
+    toggleInlineButton.addEventListener("click", () => {
+      state.inlineExpanded = !state.inlineExpanded;
+      render();
+    });
+
+    openDrawerButton.addEventListener("click", openDrawer);
+    closeDrawerButton.addEventListener("click", closeDrawer);
+
+    drawerBackdrop.addEventListener("click", (event) => {
+      if (event.target === drawerBackdrop) {
+        closeDrawer();
+      }
+    });
+
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") {
+        closeDrawer();
+      }
+    });
+
+    copyRawButton.addEventListener("click", () => {
+      const scenario = scenarios[state.activeScenario];
+      writeToClipboard(scenario.log.fullText, "已复制完整日志");
+    });
+
+    copySummaryButton.addEventListener("click", async () => {
+      const scenario = scenarios[state.activeScenario];
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(scenario.log.summary);
+        }
+      } catch (error) {
+        console.warn("copy summary failed", error);
+      }
+    });
+
+    render();
+  </script>
+</body>
+</html>

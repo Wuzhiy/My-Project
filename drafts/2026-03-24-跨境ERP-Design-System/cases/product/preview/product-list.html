@@ -1,0 +1,1423 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>商品列表页 Demo</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%230EA5E9'/%3E%3Cpath d='M18 18h28v28H18z' fill='white'/%3E%3Cpath d='M24 26h16M24 34h10' stroke='%230EA5E9' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../../../assets/styles/ui-foundation.css">
+  <style>
+    :root {
+      --page-bg: #f5f7fb;
+      --card-radius: 14px;
+      --card-shadow: 0 6px 24px rgba(15, 23, 42, 0.04);
+      --table-min-width: 1320px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at top right, rgba(14, 165, 233, 0.08), transparent 18%),
+        var(--page-bg);
+      color: var(--text-primary);
+      font-family: var(--font-family-base);
+    }
+
+    button,
+    input,
+    select {
+      font: inherit;
+    }
+
+    .page {
+      padding: 20px;
+    }
+
+    .page-header,
+    .header-actions,
+    .filter-header,
+    .filter-footer,
+    .list-toolbar,
+    .toolbar-left,
+    .toolbar-right,
+    .table-footer,
+    .pager {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .page-header {
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+
+    body.is-embedded .page-header {
+      justify-content: flex-end;
+      margin-bottom: 10px;
+    }
+
+    .header-copy {
+      display: grid;
+      gap: 4px;
+    }
+
+    body.is-embedded .header-copy {
+      display: none;
+    }
+
+    .header-actions {
+      justify-content: flex-end;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 24px;
+      line-height: 1.2;
+      letter-spacing: -0.01em;
+    }
+
+    .page-subtitle {
+      color: var(--text-secondary);
+      font-size: var(--font-size-13);
+    }
+
+    .feedback-banner {
+      display: none;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid rgba(14, 165, 233, 0.18);
+      background: rgba(240, 249, 255, 0.92);
+      color: #0f5481;
+      font-size: var(--font-size-13);
+      box-shadow: 0 6px 20px rgba(14, 165, 233, 0.08);
+    }
+
+    .feedback-banner.is-visible {
+      display: flex;
+    }
+
+    .feedback-banner.is-warning {
+      border-color: rgba(245, 158, 11, 0.22);
+      background: rgba(255, 251, 235, 0.96);
+      color: #9a6700;
+    }
+
+    .card {
+      background: var(--bg-container);
+      border: 1px solid rgba(226, 232, 240, 0.92);
+      border-radius: var(--card-radius);
+      box-shadow: var(--card-shadow);
+    }
+
+    .filter-card {
+      padding: 14px 14px 12px;
+      margin-bottom: 10px;
+    }
+
+    .filter-header {
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+
+    .section-title {
+      margin: 0;
+      font-size: 16px;
+    }
+
+    .filter-grid {
+      --filter-columns: 6;
+      --filter-columns-md: 3;
+      --filter-columns-sm: 1;
+    }
+
+    .field {
+      display: grid;
+      gap: 8px;
+    }
+
+    .field label {
+      color: var(--text-secondary);
+      font-size: var(--font-size-12);
+      font-weight: var(--font-weight-medium);
+    }
+
+    .ds-input,
+    .date-input {
+      width: 100%;
+      height: 36px;
+      padding: 0 12px;
+      border: 1px solid var(--border-default);
+      border-radius: 8px;
+      background: var(--bg-container);
+      color: var(--text-primary);
+      outline: none;
+      transition: 160ms ease;
+      font-size: var(--font-size-13);
+    }
+
+    .ds-input:focus,
+    .date-input:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px var(--focus-ring);
+    }
+
+    .filter-footer {
+      justify-content: flex-end;
+      margin-top: 12px;
+    }
+
+    .ds-button-primary,
+    .ds-button-secondary {
+      height: 36px;
+      border-radius: 8px;
+      padding: 0 14px;
+      font-size: var(--font-size-13);
+    }
+
+    .list-card {
+      overflow: hidden;
+    }
+
+    .tabs {
+      display: flex;
+      align-items: center;
+      gap: 22px;
+      min-height: 48px;
+      padding: 0 14px;
+      border-bottom: 1px solid var(--border-default);
+      background: rgba(248, 250, 252, 0.56);
+      overflow-x: auto;
+    }
+
+    .tab-button {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 15px 0 11px;
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: var(--font-size-13);
+      font-weight: var(--font-weight-medium);
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .tab-button.is-active {
+      color: var(--primary-active);
+    }
+
+    .tab-button.is-active::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 2px;
+      border-radius: 999px;
+      background: var(--primary);
+    }
+
+    .tab-count {
+      display: inline-flex;
+      align-items: center;
+      min-width: 22px;
+      height: 22px;
+      padding: 0 7px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.14);
+      font-size: 12px;
+      justify-content: center;
+    }
+
+    .list-toolbar {
+      justify-content: space-between;
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border-default);
+      background: rgba(255, 255, 255, 0.92);
+    }
+
+    .toolbar-left,
+    .toolbar-right {
+      min-width: 0;
+    }
+
+    .toolbar-note,
+    .footer-note {
+      color: var(--text-secondary);
+      font-size: var(--font-size-13);
+    }
+
+    .toolbar-chip,
+    .page-chip {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 32px;
+      padding: 0 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(203, 213, 225, 0.96);
+      background: rgba(248, 250, 252, 0.88);
+      color: var(--text-secondary);
+      font-size: var(--font-size-12);
+      white-space: nowrap;
+    }
+
+    .selection-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .row-checkbox {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 16px;
+      height: 16px;
+      border: 1px solid rgba(148, 163, 184, 0.4);
+      border-radius: 4px;
+      background: #fff;
+      transition: 160ms ease;
+    }
+
+    .row-checkbox.is-checked,
+    .row-checkbox.is-indeterminate {
+      border-color: rgba(14, 165, 233, 0.2);
+      background: rgba(14, 165, 233, 0.14);
+      color: var(--primary-active);
+    }
+
+    .row-checkbox.is-checked::after {
+      content: "";
+      width: 8px;
+      height: 4px;
+      border-left: 2px solid currentColor;
+      border-bottom: 2px solid currentColor;
+      transform: rotate(-45deg) translateY(-1px);
+    }
+
+    .row-checkbox.is-indeterminate::after {
+      content: "";
+      width: 8px;
+      height: 2px;
+      border-radius: 999px;
+      background: currentColor;
+    }
+
+    .table-shell {
+      overflow: hidden;
+    }
+
+    .table-scroll {
+      overflow: auto;
+    }
+
+    table {
+      width: 100%;
+      min-width: var(--table-min-width);
+      border-collapse: collapse;
+      background: #fff;
+    }
+
+    thead th {
+      position: sticky;
+      top: 0;
+      z-index: 1;
+      padding: 11px 14px;
+      border-bottom: 1px solid var(--border-default);
+      background: rgba(248, 250, 252, 0.96);
+      color: var(--text-secondary);
+      font-size: 12px;
+      font-weight: var(--font-weight-semibold);
+      text-align: left;
+      white-space: nowrap;
+    }
+
+    tbody td {
+      padding: 14px;
+      border-bottom: 1px solid rgba(226, 232, 240, 0.78);
+      vertical-align: top;
+      font-size: var(--font-size-13);
+    }
+
+    tbody tr:hover {
+      background: rgba(248, 250, 252, 0.66);
+    }
+
+    .product-cell {
+      display: grid;
+      grid-template-columns: 48px minmax(0, 1fr);
+      gap: 12px;
+      align-items: start;
+    }
+
+    .product-thumb {
+      width: 48px;
+      height: 48px;
+      border-radius: 12px;
+      border: 1px solid rgba(226, 232, 240, 0.92);
+      object-fit: cover;
+      background: linear-gradient(135deg, #f8fafc, #e2e8f0);
+    }
+
+    .product-copy {
+      min-width: 0;
+      display: grid;
+      gap: 6px;
+    }
+
+    .product-link {
+      color: var(--text-primary);
+      font-weight: var(--font-weight-semibold);
+      text-decoration: none;
+      line-height: 1.45;
+    }
+
+    .product-link:hover {
+      color: var(--primary-active);
+    }
+
+    .product-meta,
+    .stack-note {
+      color: var(--text-secondary);
+      font-size: 12px;
+      line-height: 1.5;
+    }
+
+    .stack-cell {
+      display: grid;
+      gap: 6px;
+      line-height: 1.45;
+    }
+
+    .stack-main {
+      color: var(--text-primary);
+      font-weight: var(--font-weight-medium);
+    }
+
+    .table-actions {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .op-link {
+      border: none;
+      padding: 0;
+      background: transparent;
+      color: var(--primary-active);
+      font-size: var(--font-size-13);
+      cursor: pointer;
+    }
+
+    .op-link.is-more {
+      color: var(--text-secondary);
+    }
+
+    .op-link:hover {
+      text-decoration: underline;
+    }
+
+    .more-menu {
+      position: absolute;
+      top: calc(100% + 6px);
+      right: 0;
+      min-width: 132px;
+      padding: 6px;
+      border: 1px solid rgba(226, 232, 240, 0.96);
+      border-radius: 12px;
+      background: #fff;
+      box-shadow: 0 12px 28px rgba(15, 23, 42, 0.12);
+      display: grid;
+      gap: 2px;
+      z-index: 5;
+    }
+
+    .more-menu button {
+      min-height: 34px;
+      padding: 0 10px;
+      border: none;
+      border-radius: 8px;
+      background: transparent;
+      color: var(--text-primary);
+      text-align: left;
+      cursor: pointer;
+      font-size: var(--font-size-13);
+    }
+
+    .more-menu button:hover {
+      background: rgba(15, 23, 42, 0.05);
+    }
+
+    .table-footer {
+      justify-content: space-between;
+      padding: 12px 14px 14px;
+      background: rgba(255, 255, 255, 0.92);
+    }
+
+    .pager {
+      justify-content: flex-end;
+    }
+
+    .page-chip.is-current {
+      border-color: rgba(14, 165, 233, 0.22);
+      background: rgba(14, 165, 233, 0.08);
+      color: var(--primary-active);
+    }
+
+    .empty-row {
+      height: 96px;
+      text-align: center;
+      color: var(--text-secondary);
+    }
+
+    @media (max-width: 760px) {
+      .page {
+        padding: 16px;
+      }
+
+      h1 {
+        font-size: 28px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <section class="page-header">
+      <div class="header-copy">
+        <h1 id="pageTitle">商品列表</h1>
+        <div class="page-subtitle" id="pageSubtitle">维护 SKU 主数据，支持按货主、类目、状态与更新时间快速定位商品。</div>
+      </div>
+      <div class="header-actions" id="pageHeaderActions">
+        <button class="ds-button-primary" id="createButton" type="button">新增商品</button>
+      </div>
+    </section>
+
+    <div class="feedback-banner" id="pageFeedback" role="status" aria-live="polite"></div>
+
+    <section class="card filter-card">
+      <div class="filter-header">
+        <h2 class="section-title" id="filterSectionTitle">查询筛选区</h2>
+      </div>
+      <div class="filter-grid ds-filter-grid" style="--filter-columns: 6; --filter-columns-md: 3; --filter-columns-sm: 1;">
+        <div class="field is-span-2">
+          <label for="keywordInput" id="labelKeyword">关键词</label>
+          <input class="ds-input" id="keywordInput" type="text" placeholder="请输入商品名 / SKU / 条码">
+        </div>
+        <div class="field">
+          <label for="ownerFilter" id="labelOwner">货主</label>
+          <div class="ds-select" data-custom-select>
+            <select class="ds-select-native" id="ownerFilter"></select>
+            <button class="ds-select-trigger" type="button" aria-haspopup="listbox" aria-expanded="false">
+              <span class="ds-select-value">全部</span>
+              <span class="ds-select-caret" aria-hidden="true"></span>
+            </button>
+            <div class="ds-select-menu" role="listbox"></div>
+          </div>
+        </div>
+        <div class="field">
+          <label for="categoryFilter" id="labelCategory">类目</label>
+          <div class="ds-select" data-custom-select>
+            <select class="ds-select-native" id="categoryFilter"></select>
+            <button class="ds-select-trigger" type="button" aria-haspopup="listbox" aria-expanded="false">
+              <span class="ds-select-value">全部</span>
+              <span class="ds-select-caret" aria-hidden="true"></span>
+            </button>
+            <div class="ds-select-menu" role="listbox"></div>
+          </div>
+        </div>
+        <div class="field">
+          <label for="statusFilter" id="labelStatus">商品状态</label>
+          <div class="ds-select" data-custom-select>
+            <select class="ds-select-native" id="statusFilter"></select>
+            <button class="ds-select-trigger" type="button" aria-haspopup="listbox" aria-expanded="false">
+              <span class="ds-select-value">全部</span>
+              <span class="ds-select-caret" aria-hidden="true"></span>
+            </button>
+            <div class="ds-select-menu" role="listbox"></div>
+          </div>
+        </div>
+        <div class="field">
+          <label for="updatedDateInput" id="labelUpdatedDate">更新时间</label>
+          <input class="date-input" id="updatedDateInput" type="date">
+        </div>
+        <div class="field">
+          <label for="operatorFilter" id="labelOperator">创建人 / 更新人</label>
+          <div class="ds-select" data-custom-select>
+            <select class="ds-select-native" id="operatorFilter"></select>
+            <button class="ds-select-trigger" type="button" aria-haspopup="listbox" aria-expanded="false">
+              <span class="ds-select-value">全部</span>
+              <span class="ds-select-caret" aria-hidden="true"></span>
+            </button>
+            <div class="ds-select-menu" role="listbox"></div>
+          </div>
+        </div>
+      </div>
+      <div class="filter-footer">
+        <button class="ds-button-secondary" id="resetFiltersButton" type="button">重置</button>
+        <button class="ds-button-primary" id="applyFiltersButton" type="button">查询</button>
+      </div>
+    </section>
+
+    <section class="card list-card">
+      <div class="tabs" id="statusTabs" aria-label="商品状态筛选"></div>
+
+      <div class="list-toolbar">
+        <div class="toolbar-left">
+          <span class="selection-wrap" id="selectAllWrap" role="checkbox" aria-checked="false" tabindex="0">
+            <span class="row-checkbox" id="selectAllCheckbox" aria-hidden="true"></span>
+            <span>全选</span>
+          </span>
+          <span class="toolbar-note" id="selectedCount">已选中 0 条</span>
+          <button class="ds-button-secondary" id="batchEnableButton" type="button">批量启用</button>
+          <button class="ds-button-secondary" id="batchDisableButton" type="button">批量停用</button>
+        </div>
+        <div class="toolbar-right" id="toolbarRight">
+          <span class="toolbar-chip" id="lastUpdatedChip">数据更新于 2026-04-03 11:20</span>
+          <button class="ds-button-secondary" id="exportButton" type="button">导出</button>
+          <button class="ds-button-secondary" id="refreshButton" type="button">刷新</button>
+        </div>
+      </div>
+
+      <div class="table-shell">
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th style="width:56px;">选择</th>
+                <th data-col="productInfo" id="tableHeadProductInfo" style="width:330px;">商品信息</th>
+                <th data-col="spec" id="tableHeadSpec" style="width:220px;">规格属性</th>
+                <th data-col="category" id="tableHeadCategory" style="width:220px;">类目</th>
+                <th data-col="status" id="tableHeadStatus" style="width:120px;">状态</th>
+                <th data-col="timeInfo" id="tableHeadTimeInfo" style="width:240px;">时间信息</th>
+                <th data-col="actions" id="tableHeadActions" style="width:186px;">操作</th>
+              </tr>
+            </thead>
+            <tbody id="tableBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="table-footer">
+        <div class="footer-note" id="footerSummary">共 0 个 SKU / 启用 0 / 草稿 0 / 停用 0</div>
+        <div class="pager" aria-label="分页">
+          <span class="page-chip">上一页</span>
+          <span class="page-chip is-current">1</span>
+          <span class="page-chip">下一页</span>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="../../../assets/scripts/list-page-config-runtime.js"></script>
+  <script src="../../../assets/scripts/page-config-helper.js"></script>
+  <script src="../../../assets/scripts/page-feedback-helper.js"></script>
+  <script>
+    const searchParams = new URLSearchParams(window.location.search);
+
+    function escapeHtml(value) {
+      return String(value ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function buildThumb(label, startColor, endColor) {
+      const svg = `
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 72 72">
+          <defs>
+            <linearGradient id="g" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="${startColor}"/>
+              <stop offset="100%" stop-color="${endColor}"/>
+            </linearGradient>
+          </defs>
+          <rect width="72" height="72" rx="18" fill="url(#g)"/>
+          <rect x="14" y="16" width="44" height="40" rx="12" fill="rgba(255,255,255,0.18)"/>
+          <text x="36" y="42" text-anchor="middle" font-size="20" font-family="Arial, sans-serif" font-weight="700" fill="white">${label}</text>
+        </svg>
+      `;
+      return `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`;
+    }
+
+    const statusMeta = {
+      ALL: { label: "全部" },
+      ENABLED: { label: "启用中", shortLabel: "启用", tagClass: "is-in-stock" },
+      DISABLED: { label: "停用", shortLabel: "停用", tagClass: "is-cancelled" },
+      DRAFT: { label: "草稿", shortLabel: "草稿", tagClass: "is-draft" }
+    };
+
+    const defaultColumns = {
+      productInfo: true,
+      spec: true,
+      category: true,
+      status: true,
+      timeInfo: true,
+      actions: true
+    };
+
+    const columnConfigFields = [
+      { key: "productInfo", label: "商品信息列" },
+      { key: "spec", label: "规格属性列" },
+      { key: "category", label: "类目列" },
+      { key: "status", label: "状态列" },
+      { key: "timeInfo", label: "时间信息列" },
+      { key: "actions", label: "操作列" }
+    ];
+
+    const seedRows = [
+      {
+        id: "SKU-MAG-10K-BK",
+        image: buildThumb("充", "#0ea5e9", "#22c55e"),
+        name: "磁吸充电宝 10000mAh",
+        skuCode: "SKU-MAG-10K-BK",
+        barcode: "6900000100011",
+        owner: "北美自营",
+        categoryL1: "3C 数码",
+        categoryLeaf: "充电宝",
+        specSummary: "颜色：黑色 / 容量：10000mAh",
+        status: "ENABLED",
+        updatedAt: "2026-04-03 09:18",
+        updatedBy: "张敏",
+        createdAt: "2026-03-22 14:20",
+        createdBy: "李婷"
+      },
+      {
+        id: "SKU-CASE-16P-BL",
+        image: buildThumb("壳", "#2563eb", "#7c3aed"),
+        name: "折叠支架手机壳 iPhone 16 Pro",
+        skuCode: "SKU-CASE-16P-BL",
+        barcode: "6900000100028",
+        owner: "欧洲配件",
+        categoryL1: "手机配件",
+        categoryLeaf: "手机壳",
+        specSummary: "颜色：深海蓝 / 机型：iPhone 16 Pro",
+        status: "ENABLED",
+        updatedAt: "2026-04-03 08:42",
+        updatedBy: "周岚",
+        createdAt: "2026-03-18 10:15",
+        createdBy: "周岚"
+      },
+      {
+        id: "SKU-ANC-PRO-WH",
+        image: buildThumb("耳", "#0f766e", "#14b8a6"),
+        name: "蓝牙耳机 ANC 旗舰版",
+        skuCode: "SKU-ANC-PRO-WH",
+        barcode: "6900000100035",
+        owner: "华南自营",
+        categoryL1: "影音设备",
+        categoryLeaf: "蓝牙耳机",
+        specSummary: "颜色：冰川白 / 版本：旗舰版",
+        status: "DRAFT",
+        updatedAt: "2026-04-02 19:05",
+        updatedBy: "陈宸",
+        createdAt: "2026-03-28 11:10",
+        createdBy: "陈宸"
+      },
+      {
+        id: "SKU-GAN-65W-WH",
+        image: buildThumb("氮", "#f97316", "#ef4444"),
+        name: "65W 氮化镓充电器",
+        skuCode: "SKU-GAN-65W-WH",
+        barcode: "6900000100042",
+        owner: "华南自营",
+        categoryL1: "3C 数码",
+        categoryLeaf: "充电器",
+        specSummary: "颜色：珍珠白 / 功率：65W",
+        status: "ENABLED",
+        updatedAt: "2026-04-03 10:26",
+        updatedBy: "张敏",
+        createdAt: "2026-03-11 16:45",
+        createdBy: "吴潇"
+      },
+      {
+        id: "SKU-CAM-4K-DS",
+        image: buildThumb("影", "#111827", "#475569"),
+        name: "运动相机 4K 双屏版",
+        skuCode: "SKU-CAM-4K-DS",
+        barcode: "6900000100059",
+        owner: "北美渠道",
+        categoryL1: "摄影摄像",
+        categoryLeaf: "运动相机",
+        specSummary: "版本：双屏版 / 分辨率：4K",
+        status: "DISABLED",
+        updatedAt: "2026-04-01 13:30",
+        updatedBy: "沈悦",
+        createdAt: "2026-03-08 09:12",
+        createdBy: "沈悦"
+      },
+      {
+        id: "SKU-WATCH-42-BK",
+        image: buildThumb("带", "#334155", "#0f172a"),
+        name: "智能手表硅胶表带 42mm",
+        skuCode: "SKU-WATCH-42-BK",
+        barcode: "6900000100066",
+        owner: "英国旗舰店",
+        categoryL1: "穿戴配件",
+        categoryLeaf: "表带",
+        specSummary: "颜色：曜石黑 / 尺寸：42mm",
+        status: "ENABLED",
+        updatedAt: "2026-04-02 17:18",
+        updatedBy: "许诺",
+        createdAt: "2026-03-05 15:08",
+        createdBy: "许诺"
+      },
+      {
+        id: "SKU-PJ-MINI-GY",
+        image: buildThumb("投", "#6d28d9", "#db2777"),
+        name: "便携投影仪 mini",
+        skuCode: "SKU-PJ-MINI-GY",
+        barcode: "6900000100073",
+        owner: "华南自营",
+        categoryL1: "智能家电",
+        categoryLeaf: "投影仪",
+        specSummary: "",
+        status: "DRAFT",
+        updatedAt: "2026-04-03 11:02",
+        updatedBy: "张敏",
+        createdAt: "2026-03-31 09:40",
+        createdBy: "张敏"
+      },
+      {
+        id: "SKU-HUB-8IN1-SL",
+        image: buildThumb("拓", "#1d4ed8", "#06b6d4"),
+        name: "USB-C 多口拓展坞 8 合 1",
+        skuCode: "SKU-HUB-8IN1-SL",
+        barcode: "6900000100080",
+        owner: "欧洲配件",
+        categoryL1: "电脑外设",
+        categoryLeaf: "扩展坞",
+        specSummary: "颜色：银色 / 接口：8 合 1",
+        status: "ENABLED",
+        updatedAt: "2026-04-03 07:56",
+        updatedBy: "周岚",
+        createdAt: "2026-03-14 13:22",
+        createdBy: "李婷"
+      }
+    ];
+
+    const state = {
+      rows: seedRows.map((row) => ({ ...row })),
+      activeTab: "ALL",
+      selectedRows: new Set(),
+      openMoreMenuId: "",
+      lastUpdatedAt: "2026-04-03 11:20",
+      appliedFilters: {
+        keyword: "",
+        owner: "",
+        category: "",
+        status: "",
+        updatedDate: "",
+        operator: ""
+      },
+      columns: { ...defaultColumns }
+    };
+
+    const els = {
+      tabs: document.getElementById("statusTabs"),
+      tableBody: document.getElementById("tableBody"),
+      footerSummary: document.getElementById("footerSummary"),
+      selectedCount: document.getElementById("selectedCount"),
+      selectAllWrap: document.getElementById("selectAllWrap"),
+      selectAllCheckbox: document.getElementById("selectAllCheckbox"),
+      lastUpdatedChip: document.getElementById("lastUpdatedChip"),
+      keywordInput: document.getElementById("keywordInput"),
+      ownerFilter: document.getElementById("ownerFilter"),
+      categoryFilter: document.getElementById("categoryFilter"),
+      statusFilter: document.getElementById("statusFilter"),
+      updatedDateInput: document.getElementById("updatedDateInput"),
+      operatorFilter: document.getElementById("operatorFilter"),
+      applyFiltersButton: document.getElementById("applyFiltersButton"),
+      resetFiltersButton: document.getElementById("resetFiltersButton"),
+      batchEnableButton: document.getElementById("batchEnableButton"),
+      batchDisableButton: document.getElementById("batchDisableButton"),
+      exportButton: document.getElementById("exportButton"),
+      refreshButton: document.getElementById("refreshButton"),
+      createButton: document.getElementById("createButton"),
+      toolbarRight: document.getElementById("toolbarRight"),
+      pageFeedback: document.getElementById("pageFeedback"),
+      customSelects: document.querySelectorAll("[data-custom-select]")
+    };
+
+    const pageFeedbackController = window.PageFeedbackHelper.init({
+      element: els.pageFeedback,
+      autoHideDuration: 3200
+    });
+
+    function showPageFeedback(message, tone) {
+      pageFeedbackController.show(message, tone);
+    }
+
+    function getCategoryPath(row) {
+      return `${row.categoryL1} / ${row.categoryLeaf}`;
+    }
+
+    function getOperatorOptions() {
+      return Array.from(
+        new Set(
+          state.rows.flatMap((row) => [row.createdBy, row.updatedBy])
+        )
+      ).filter(Boolean);
+    }
+
+    function getOwnerOptions() {
+      return Array.from(new Set(state.rows.map((row) => row.owner))).filter(Boolean);
+    }
+
+    function getCategoryOptions() {
+      return Array.from(new Set(state.rows.map((row) => getCategoryPath(row)))).filter(Boolean);
+    }
+
+    function setSelectOptions(select, values, placeholder) {
+      select.innerHTML = `<option value="">${placeholder}</option>`;
+      values.forEach((value) => {
+        const option = document.createElement("option");
+        option.value = value;
+        option.textContent = value;
+        select.appendChild(option);
+      });
+      renderCustomSelect(select);
+    }
+
+    function setCustomSelectOpen(targetRoot, isOpen) {
+      els.customSelects.forEach((root) => {
+        const shouldOpen = root === targetRoot ? isOpen : false;
+        root.classList.toggle("is-open", shouldOpen);
+        root.querySelector(".ds-select-trigger").setAttribute("aria-expanded", shouldOpen ? "true" : "false");
+      });
+    }
+
+    function renderCustomSelect(select) {
+      const root = select.closest("[data-custom-select]");
+      if (!root) {
+        return;
+      }
+
+      const triggerValue = root.querySelector(".ds-select-value");
+      const menu = root.querySelector(".ds-select-menu");
+      const selectedOption = select.options[select.selectedIndex] || select.options[0];
+      const placeholderText = select.options[0] ? select.options[0].textContent : "全部";
+
+      triggerValue.textContent = selectedOption ? selectedOption.textContent : placeholderText;
+      triggerValue.classList.toggle("is-placeholder", !select.value);
+
+      menu.innerHTML = Array.from(select.options).map((option) => {
+        const isSelected = option.value === select.value || (!select.value && option.index === 0);
+        return `
+          <button class="ds-select-option ${isSelected ? "is-selected" : ""}" type="button" role="option" aria-selected="${isSelected ? "true" : "false"}" data-value="${escapeHtml(option.value)}">
+            <span class="ds-select-option-check" aria-hidden="true">✓</span>
+            <span>${escapeHtml(option.textContent)}</span>
+          </button>
+        `;
+      }).join("");
+
+      root.querySelectorAll("[data-value]").forEach((item) => {
+        item.addEventListener("click", () => {
+          const nextValue = item.dataset.value;
+          if (select.value !== nextValue) {
+            select.value = nextValue;
+            renderCustomSelect(select);
+          }
+          setCustomSelectOpen(root, false);
+        });
+      });
+    }
+
+    function syncCustomSelects() {
+      [els.ownerFilter, els.categoryFilter, els.statusFilter, els.operatorFilter].forEach((select) => {
+        renderCustomSelect(select);
+      });
+    }
+
+    function initCustomSelects() {
+      els.customSelects.forEach((root) => {
+        const trigger = root.querySelector(".ds-select-trigger");
+        const select = root.querySelector(".ds-select-native");
+
+        trigger.addEventListener("click", () => {
+          const willOpen = !root.classList.contains("is-open");
+          setCustomSelectOpen(root, willOpen);
+        });
+
+        trigger.addEventListener("keydown", (event) => {
+          if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            const willOpen = !root.classList.contains("is-open");
+            setCustomSelectOpen(root, willOpen);
+          }
+
+          if (event.key === "Escape") {
+            setCustomSelectOpen(null, false);
+          }
+        });
+
+        select.addEventListener("change", () => {
+          renderCustomSelect(select);
+        });
+      });
+
+      document.addEventListener("click", (event) => {
+        if (!event.target.closest("[data-custom-select]")) {
+          setCustomSelectOpen(null, false);
+        }
+      });
+    }
+
+    function applyColumnVisibility() {
+      columnConfigFields.forEach((column) => {
+        const visible = state.columns[column.key] !== false;
+        document.querySelectorAll(`[data-col="${column.key}"]`).forEach((element) => {
+          element.style.display = visible ? "" : "none";
+        });
+      });
+    }
+
+    function syncFilterOptions() {
+      setSelectOptions(els.ownerFilter, getOwnerOptions(), "全部");
+      setSelectOptions(els.categoryFilter, getCategoryOptions(), "全部");
+      setSelectOptions(els.statusFilter, [
+        statusMeta.DRAFT.shortLabel,
+        statusMeta.ENABLED.shortLabel,
+        statusMeta.DISABLED.shortLabel
+      ], "全部");
+      setSelectOptions(els.operatorFilter, getOperatorOptions(), "全部");
+    }
+
+    function getCurrentInputFilters() {
+      return {
+        keyword: els.keywordInput.value.trim(),
+        owner: els.ownerFilter.value,
+        category: els.categoryFilter.value,
+        status: els.statusFilter.value,
+        updatedDate: els.updatedDateInput.value,
+        operator: els.operatorFilter.value
+      };
+    }
+
+    function syncInputsFromState() {
+      els.keywordInput.value = state.appliedFilters.keyword;
+      els.ownerFilter.value = state.appliedFilters.owner;
+      els.categoryFilter.value = state.appliedFilters.category;
+      els.statusFilter.value = state.appliedFilters.status;
+      els.updatedDateInput.value = state.appliedFilters.updatedDate;
+      els.operatorFilter.value = state.appliedFilters.operator;
+      syncCustomSelects();
+    }
+
+    function getBaseFilteredRows() {
+      const filters = state.appliedFilters;
+      const keyword = filters.keyword.toLowerCase();
+
+      return state.rows.filter((row) => {
+        if (keyword) {
+          const target = `${row.name} ${row.skuCode} ${row.barcode}`.toLowerCase();
+          if (!target.includes(keyword)) {
+            return false;
+          }
+        }
+
+        if (filters.owner && row.owner !== filters.owner) {
+          return false;
+        }
+
+        if (filters.category && getCategoryPath(row) !== filters.category) {
+          return false;
+        }
+
+        if (filters.status && statusMeta[row.status].shortLabel !== filters.status) {
+          return false;
+        }
+
+        if (filters.updatedDate && !row.updatedAt.startsWith(filters.updatedDate)) {
+          return false;
+        }
+
+        if (filters.operator && row.createdBy !== filters.operator && row.updatedBy !== filters.operator) {
+          return false;
+        }
+
+        return true;
+      });
+    }
+
+    function getVisibleRows() {
+      const baseRows = getBaseFilteredRows();
+      if (state.activeTab === "ALL") {
+        return baseRows;
+      }
+      return baseRows.filter((row) => row.status === state.activeTab);
+    }
+
+    function renderTabs(baseRows) {
+      const tabKeys = ["ALL", "ENABLED", "DISABLED", "DRAFT"];
+      els.tabs.innerHTML = tabKeys.map((tabKey) => {
+        const count = tabKey === "ALL"
+          ? baseRows.length
+          : baseRows.filter((row) => row.status === tabKey).length;
+        const meta = statusMeta[tabKey];
+        return `
+          <button class="tab-button ${state.activeTab === tabKey ? "is-active" : ""}" type="button" data-tab="${tabKey}">
+            <span>${escapeHtml(meta.label)}</span>
+            <span class="tab-count">${count}</span>
+          </button>
+        `;
+      }).join("");
+
+      els.tabs.querySelectorAll("[data-tab]").forEach((button) => {
+        button.addEventListener("click", () => {
+          state.activeTab = button.dataset.tab;
+          state.openMoreMenuId = "";
+          render();
+        });
+      });
+    }
+
+    function formatFooterSummary(rows) {
+      const enabledCount = rows.filter((row) => row.status === "ENABLED").length;
+      const draftCount = rows.filter((row) => row.status === "DRAFT").length;
+      const disabledCount = rows.filter((row) => row.status === "DISABLED").length;
+      return `共 ${rows.length} 个 SKU / 启用 ${enabledCount} / 草稿 ${draftCount} / 停用 ${disabledCount}`;
+    }
+
+    function renderTable() {
+      const visibleRows = getVisibleRows();
+      const visibleRowIds = new Set(visibleRows.map((row) => row.id));
+      state.selectedRows = new Set([...state.selectedRows].filter((id) => visibleRowIds.has(id)));
+
+      const visibleColumnCount = 1 + columnConfigFields.filter((field) => state.columns[field.key] !== false).length;
+      const allSelected = visibleRows.length > 0 && visibleRows.every((row) => state.selectedRows.has(row.id));
+      const partiallySelected = state.selectedRows.size > 0 && !allSelected;
+
+      els.selectedCount.textContent = `已选中 ${state.selectedRows.size} 条`;
+      els.selectAllWrap.setAttribute("aria-checked", allSelected ? "true" : (partiallySelected ? "mixed" : "false"));
+      els.selectAllCheckbox.classList.toggle("is-checked", allSelected);
+      els.selectAllCheckbox.classList.toggle("is-indeterminate", partiallySelected);
+      els.lastUpdatedChip.textContent = `数据更新于 ${state.lastUpdatedAt}`;
+      els.footerSummary.textContent = formatFooterSummary(visibleRows);
+
+      if (!visibleRows.length) {
+        els.tableBody.innerHTML = `
+          <tr>
+            <td class="empty-row" colspan="${visibleColumnCount}">当前筛选条件下没有商品。</td>
+          </tr>
+        `;
+        applyColumnVisibility();
+        return;
+      }
+
+      els.tableBody.innerHTML = visibleRows.map((row) => {
+        const isChecked = state.selectedRows.has(row.id);
+        const statusInfo = statusMeta[row.status];
+        const isMenuOpen = state.openMoreMenuId === row.id;
+        return `
+          <tr>
+            <td>
+              <span class="row-checkbox ${isChecked ? "is-checked" : ""}" data-row-checkbox="${escapeHtml(row.id)}" aria-hidden="true"></span>
+            </td>
+            <td data-col="productInfo">
+              <div class="product-cell">
+                <img class="product-thumb" src="${row.image}" alt="${escapeHtml(row.name)}">
+                <div class="product-copy">
+                  <a class="product-link" href="#" data-detail-link="${escapeHtml(row.id)}">${escapeHtml(row.name)}</a>
+                  <div class="product-meta">SKU：${escapeHtml(row.skuCode)}</div>
+                </div>
+              </div>
+            </td>
+            <td data-col="spec">
+              <div class="stack-cell">
+                <span class="stack-main">${escapeHtml(row.specSummary || "--")}</span>
+                <span class="stack-note">条码仅用于搜索定位</span>
+              </div>
+            </td>
+            <td data-col="category">
+              <div class="stack-cell">
+                <span class="stack-main">${escapeHtml(row.categoryL1)}</span>
+                <span class="stack-note">${escapeHtml(row.categoryLeaf)}</span>
+              </div>
+            </td>
+            <td data-col="status">
+              <span class="ds-tag ${escapeHtml(statusInfo.tagClass)}">${escapeHtml(statusInfo.shortLabel)}</span>
+            </td>
+            <td data-col="timeInfo">
+              <div class="stack-cell">
+                <span class="stack-main">${escapeHtml(row.updatedAt)} · ${escapeHtml(row.updatedBy)}</span>
+                <span class="stack-note">${escapeHtml(row.createdAt)} · ${escapeHtml(row.createdBy)}</span>
+              </div>
+            </td>
+            <td data-col="actions">
+              <div class="table-actions">
+                <button class="op-link" type="button" data-detail-button="${escapeHtml(row.id)}">查看详情</button>
+                <button class="op-link" type="button" data-edit-button="${escapeHtml(row.id)}">编辑</button>
+                <button class="op-link is-more" type="button" data-more-toggle="${escapeHtml(row.id)}">更多</button>
+                ${isMenuOpen ? `
+                  <div class="more-menu">
+                    <button type="button" data-copy-button="${escapeHtml(row.id)}">复制新增</button>
+                    <button type="button" data-status-button="${escapeHtml(row.id)}">${row.status === "ENABLED" ? "停用" : "启用"}</button>
+                  </div>
+                ` : ""}
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join("");
+
+      applyColumnVisibility();
+
+      els.tableBody.querySelectorAll("[data-row-checkbox]").forEach((checkbox) => {
+        checkbox.addEventListener("click", (event) => {
+          event.stopPropagation();
+          const id = checkbox.dataset.rowCheckbox;
+          if (state.selectedRows.has(id)) {
+            state.selectedRows.delete(id);
+          } else {
+            state.selectedRows.add(id);
+          }
+          renderTable();
+        });
+      });
+
+      els.tableBody.querySelectorAll("[data-detail-link], [data-detail-button]").forEach((element) => {
+        element.addEventListener("click", (event) => {
+          event.preventDefault();
+          showPageFeedback("商品详情页待实现。");
+        });
+      });
+
+      els.tableBody.querySelectorAll("[data-edit-button]").forEach((button) => {
+        button.addEventListener("click", () => {
+          showPageFeedback("商品编辑页待实现。");
+        });
+      });
+
+      els.tableBody.querySelectorAll("[data-more-toggle]").forEach((button) => {
+        button.addEventListener("click", (event) => {
+          event.stopPropagation();
+          const id = button.dataset.moreToggle;
+          state.openMoreMenuId = state.openMoreMenuId === id ? "" : id;
+          renderTable();
+        });
+      });
+
+      els.tableBody.querySelectorAll("[data-copy-button]").forEach((button) => {
+        button.addEventListener("click", (event) => {
+          event.stopPropagation();
+          state.openMoreMenuId = "";
+          showPageFeedback("复制新增功能待实现。");
+          renderTable();
+        });
+      });
+
+      els.tableBody.querySelectorAll("[data-status-button]").forEach((button) => {
+        button.addEventListener("click", (event) => {
+          event.stopPropagation();
+          const id = button.dataset.statusButton;
+          const row = state.rows.find((item) => item.id === id);
+          if (!row) {
+            return;
+          }
+          row.status = row.status === "ENABLED" ? "DISABLED" : "ENABLED";
+          row.updatedAt = getNowText();
+          row.updatedBy = "张敏";
+          state.openMoreMenuId = "";
+          render();
+          showPageFeedback(`SKU ${row.skuCode} 已${row.status === "ENABLED" ? "启用" : "停用"}。`);
+        });
+      });
+    }
+
+    function render() {
+      const baseRows = getBaseFilteredRows();
+      renderTabs(baseRows);
+      renderTable();
+    }
+
+    function getNowText() {
+      return new Date().toLocaleString("zh-CN", { hour12: false }).replace(/\//g, "-");
+    }
+
+    function applyFilters() {
+      state.appliedFilters = getCurrentInputFilters();
+      state.openMoreMenuId = "";
+      render();
+    }
+
+    function resetFilters() {
+      state.appliedFilters = {
+        keyword: "",
+        owner: "",
+        category: "",
+        status: "",
+        updatedDate: "",
+        operator: ""
+      };
+      syncInputsFromState();
+      state.openMoreMenuId = "";
+      render();
+    }
+
+    function setAllVisibleRowsSelected(checked) {
+      const visibleRows = getVisibleRows();
+      visibleRows.forEach((row) => {
+        if (checked) {
+          state.selectedRows.add(row.id);
+        } else {
+          state.selectedRows.delete(row.id);
+        }
+      });
+      renderTable();
+    }
+
+    function batchChangeStatus(targetStatus) {
+      if (!state.selectedRows.size) {
+        showPageFeedback("请先选择需要处理的 SKU。", "warning");
+        return;
+      }
+
+      const targetCount = state.selectedRows.size;
+      let changedCount = 0;
+      state.rows.forEach((row) => {
+        if (!state.selectedRows.has(row.id)) {
+          return;
+        }
+        if (row.status !== targetStatus) {
+          row.status = targetStatus;
+          row.updatedAt = getNowText();
+          row.updatedBy = "张敏";
+          changedCount += 1;
+        }
+      });
+
+      state.openMoreMenuId = "";
+      render();
+      showPageFeedback(`已批量${targetStatus === "ENABLED" ? "启用" : "停用"} ${targetCount} 个 SKU${changedCount ? "" : "（状态未变化）"}。`);
+    }
+
+    function normalizeColumnValues(values) {
+      const normalized = { ...values };
+      const keys = columnConfigFields.map((field) => `column__${field.key}`);
+      if (keys.every((key) => normalized[key] === false)) {
+        normalized.column__productInfo = true;
+      }
+      return normalized;
+    }
+
+    function initColumnConfig() {
+      window.PageConfigHelper.init({
+        pageKey: "product-list-columns",
+        buttonContainerSelector: "#toolbarRight",
+        buttonLabel: "列设置",
+        title: "列设置",
+        subtitle: "控制商品列表中哪些表格列显示在当前页面。",
+        notify: showPageFeedback,
+        sections: [
+          {
+            id: "table-columns",
+            title: "表格列显示 / 隐藏",
+            description: "选择需要展示的商品列表列。",
+            layout: "checkbox",
+            fields: columnConfigFields.map((field) => ({
+              key: `column__${field.key}`,
+              label: field.label
+            }))
+          }
+        ],
+        buildDefaults() {
+          return columnConfigFields.reduce((result, field) => {
+            result[`column__${field.key}`] = state.columns[field.key] !== false;
+            return result;
+          }, {});
+        },
+        persistValues(values, helpers) {
+          window.ListPageConfigRuntime.saveJson(helpers.storageKey, {
+            pageKey: helpers.context.pageKey,
+            values: normalizeColumnValues(values)
+          });
+        },
+        onApply(values) {
+          const normalized = normalizeColumnValues(values);
+          columnConfigFields.forEach((field) => {
+            state.columns[field.key] = normalized[`column__${field.key}`] !== false;
+          });
+          renderTable();
+        }
+      });
+    }
+
+    function bindEvents() {
+      els.applyFiltersButton.addEventListener("click", applyFilters);
+      els.resetFiltersButton.addEventListener("click", resetFilters);
+      els.keywordInput.addEventListener("keydown", (event) => {
+        if (event.key === "Enter") {
+          applyFilters();
+        }
+      });
+      els.createButton.addEventListener("click", () => {
+        showPageFeedback("商品新增页待实现。");
+      });
+      els.exportButton.addEventListener("click", () => {
+        showPageFeedback("已触发商品列表导出任务。");
+      });
+      els.refreshButton.addEventListener("click", () => {
+        state.lastUpdatedAt = getNowText();
+        state.openMoreMenuId = "";
+        render();
+        showPageFeedback("商品列表已刷新。");
+      });
+      els.batchEnableButton.addEventListener("click", () => batchChangeStatus("ENABLED"));
+      els.batchDisableButton.addEventListener("click", () => batchChangeStatus("DISABLED"));
+      els.selectAllWrap.addEventListener("click", () => {
+        const visibleRows = getVisibleRows();
+        const allSelected = visibleRows.length > 0 && visibleRows.every((row) => state.selectedRows.has(row.id));
+        setAllVisibleRowsSelected(!allSelected);
+      });
+      els.selectAllWrap.addEventListener("keydown", (event) => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          const visibleRows = getVisibleRows();
+          const allSelected = visibleRows.length > 0 && visibleRows.every((row) => state.selectedRows.has(row.id));
+          setAllVisibleRowsSelected(!allSelected);
+        }
+      });
+      document.addEventListener("click", (event) => {
+        if (!event.target.closest(".table-actions")) {
+          if (state.openMoreMenuId) {
+            state.openMoreMenuId = "";
+            renderTable();
+          }
+        }
+      });
+    }
+
+    function init() {
+      document.body.classList.toggle("is-embedded", searchParams.get("embed") === "1");
+      syncFilterOptions();
+      syncInputsFromState();
+      initCustomSelects();
+      bindEvents();
+      initColumnConfig();
+      render();
+    }
+
+    init();
+  </script>
+</body>
+</html>

@@ -1,0 +1,112 @@
+@import "tailwindcss";
+
+:root {
+  --blue-50: #f0f9ff;
+  --blue-100: #e0f2fe;
+  --blue-200: #bae6fd;
+  --blue-500: #0ea5e9;
+  --blue-600: #0284c7;
+  --blue-700: #0369a1;
+  --slate-0: #ffffff;
+  --slate-50: #f8fafc;
+  --slate-100: #f1f5f9;
+  --slate-200: #e2e8f0;
+  --slate-300: #cbd5e1;
+  --slate-400: #94a3b8;
+  --slate-500: #64748b;
+  --slate-700: #334155;
+  --slate-900: #0f172a;
+  --green-50: #ecfdf5;
+  --green-500: #10b981;
+  --green-700: #047857;
+  --amber-50: #fffbeb;
+  --amber-500: #f59e0b;
+  --amber-700: #b45309;
+  --red-50: #fef2f2;
+  --red-500: #ef4444;
+  --red-700: #b91c1c;
+  --cyan-50: #ecfeff;
+  --cyan-500: #06b6d4;
+  --cyan-700: #0e7490;
+  --bg-page: var(--slate-50);
+  --bg-container: var(--slate-0);
+  --bg-subtle: var(--slate-100);
+  --text-primary: var(--slate-900);
+  --text-secondary: var(--slate-500);
+  --text-muted: var(--slate-400);
+  --border-default: var(--slate-200);
+  --border-strong: var(--slate-300);
+  --primary: var(--blue-500);
+  --primary-hover: var(--blue-600);
+  --primary-active: var(--blue-700);
+  --primary-subtle: var(--blue-100);
+  --focus-ring: rgba(14, 165, 233, 0.18);
+  --success: var(--green-500);
+  --success-subtle: var(--green-50);
+  --warning: var(--amber-500);
+  --warning-subtle: var(--amber-50);
+  --danger: var(--red-500);
+  --danger-subtle: var(--red-50);
+  --info: var(--cyan-500);
+  --info-subtle: var(--cyan-50);
+  --card-shadow: 0 14px 36px rgba(15, 23, 42, 0.08);
+  --soft-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+  --page-gradient:
+    radial-gradient(circle at top left, rgba(14, 165, 233, 0.08), transparent 24%),
+    linear-gradient(180deg, #f5f7fb 0%, #eef3f9 100%);
+}
+
+@theme inline {
+  --color-page: var(--bg-page);
+  --color-surface: var(--bg-container);
+  --color-subtle: var(--bg-subtle);
+  --color-line: var(--border-default);
+  --color-line-strong: var(--border-strong);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-soft: var(--primary-subtle);
+  --color-text: var(--text-primary);
+  --color-text-secondary: var(--text-secondary);
+  --color-text-muted: var(--text-muted);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-subtle);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-subtle);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-subtle);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-subtle);
+  --font-sans: var(--font-inter), "PingFang SC", "Segoe UI", sans-serif;
+  --font-mono: var(--font-jetbrains-mono), "SFMono-Regular", monospace;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  color-scheme: light;
+}
+
+body {
+  min-height: 100vh;
+  background: var(--page-gradient);
+  color: var(--text-primary);
+  font-family: var(--font-inter), "PingFang SC", "Segoe UI", sans-serif;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+::selection {
+  background: rgba(14, 165, 233, 0.18);
+}

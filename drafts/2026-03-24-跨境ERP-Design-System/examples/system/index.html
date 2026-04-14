@@ -1,0 +1,1185 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>跨境 ERP 首页工作台</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%230EA5E9'/%3E%3Cpath d='M18 18h28v10H18zm0 16h18v6H18zm0 12h28v6H18z' fill='white'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../../assets/styles/ui-foundation.css">
+  <style>
+    :root {
+      --sidebar-width: 280px;
+      --sidebar-collapsed-width: 88px;
+      --sidebar-bg: linear-gradient(180deg, #ffffff 0%, #f8fbff 100%);
+      --workspace-bg:
+        radial-gradient(circle at top left, rgba(14, 165, 233, 0.08), transparent 18%),
+        linear-gradient(180deg, #f5f7fb 0%, #f2f5fa 100%);
+      --hero-gradient: linear-gradient(135deg, rgba(14, 165, 233, 0.14), rgba(255, 255, 255, 0.96) 54%, rgba(240, 249, 255, 0.88) 100%);
+      --shadow-xl: var(--shadow-md);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--workspace-bg);
+      color: var(--text-primary);
+      font-family: var(--font-family-base);
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    button,
+    input {
+      font: inherit;
+    }
+
+    .app-shell {
+      --sidebar-current-width: var(--sidebar-width);
+      min-height: 100vh;
+    }
+
+    .app-shell.is-collapsed {
+      --sidebar-current-width: var(--sidebar-collapsed-width);
+    }
+
+    .app-shell.is-mobile {
+      --sidebar-current-width: 0px;
+    }
+
+    .sidebar-scrim {
+      position: fixed;
+      inset: 0;
+      border: none;
+      background: rgba(15, 23, 42, 0.38);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 180ms ease;
+      z-index: calc(var(--z-drawer) - 1);
+    }
+
+    .app-shell.is-mobile.sidebar-open .sidebar-scrim {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .sidebar {
+      position: fixed;
+      inset: 0 auto 0 0;
+      width: var(--sidebar-current-width);
+      display: flex;
+      flex-direction: column;
+      gap: var(--section-gap);
+      padding: var(--space-5) var(--space-4) var(--space-4);
+      background: var(--sidebar-bg);
+      border-right: 1px solid rgba(203, 213, 225, 0.72);
+      box-shadow: 16px 0 36px rgba(15, 23, 42, 0.04);
+      transition: width 180ms ease, transform 180ms ease;
+      z-index: var(--z-drawer);
+    }
+
+    .app-shell.is-mobile .sidebar {
+      width: min(280px, calc(100vw - 52px));
+      transform: translateX(-100%);
+    }
+
+    .app-shell.is-mobile.sidebar-open .sidebar {
+      transform: translateX(0);
+    }
+
+    .brand {
+      display: grid;
+      gap: var(--space-3);
+      padding: var(--space-1) var(--space-1) var(--space-5);
+      border-bottom: 1px solid var(--border-default);
+    }
+
+    .brand-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      width: fit-content;
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: rgba(14, 165, 233, 0.12);
+      color: var(--primary-active);
+      font-size: var(--font-size-12);
+      font-weight: var(--font-weight-semibold);
+    }
+
+    .brand-mark,
+    .menu-icon,
+    .design-icon,
+    .empty-mark,
+    .entry-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex: 0 0 auto;
+      font-weight: 700;
+    }
+
+    .brand-mark {
+      width: 28px;
+      height: 28px;
+      border-radius: var(--radius-md);
+      background: linear-gradient(135deg, rgba(14, 165, 233, 0.92), rgba(56, 189, 248, 0.56));
+      color: #ffffff;
+      font-size: 11px;
+    }
+
+    .brand-copy h1 {
+      margin: 0 0 var(--space-2);
+      font-size: var(--font-size-20);
+      line-height: 1.25;
+    }
+
+    .brand-copy p,
+    .menu-copy p,
+    .hero-copy,
+    .panel p,
+    .empty-state p,
+    .card-desc,
+    .status-copy p,
+    .note-list li {
+      margin: 0;
+      color: var(--text-secondary);
+      line-height: 1.75;
+    }
+
+    .sidebar-scroll {
+      flex: 1;
+      overflow: auto;
+      padding-right: 4px;
+      margin-right: -4px;
+    }
+
+    .sidebar-label {
+      padding: 0 var(--space-1);
+      margin: var(--space-1) 0 var(--space-3);
+      color: var(--text-muted);
+      font-size: 11px;
+      font-weight: var(--font-weight-semibold);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .module-menu {
+      display: grid;
+      gap: var(--space-2);
+    }
+
+    .module-menu-item {
+      display: flex;
+      align-items: center;
+      gap: var(--space-3);
+      min-height: var(--workbench-tab-height);
+      width: 100%;
+      padding: 0 var(--space-3);
+      border: 1px solid transparent;
+      border-radius: var(--radius-md);
+      background: transparent;
+      color: var(--text-primary);
+      text-align: left;
+      cursor: pointer;
+      transition: 160ms ease;
+    }
+
+    .module-menu-item:hover {
+      background: rgba(224, 242, 254, 0.52);
+      border-color: rgba(186, 230, 253, 0.5);
+    }
+
+    .module-menu-item.is-active {
+      background: linear-gradient(135deg, rgba(14, 165, 233, 0.12), rgba(255, 255, 255, 0.98));
+      border-color: rgba(14, 165, 233, 0.18);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8);
+    }
+
+    .menu-icon,
+    .design-icon {
+      width: var(--control-height-md);
+      height: var(--control-height-md);
+      border-radius: var(--radius-md);
+      background: rgba(14, 165, 233, 0.12);
+      color: var(--primary-active);
+      font-size: var(--font-size-12);
+    }
+
+    .menu-copy {
+      min-width: 0;
+      display: grid;
+      gap: 0;
+    }
+
+    .menu-copy strong,
+    .section-title h2,
+    .section-title h3,
+    .entry-title,
+    .empty-state strong,
+    .status-copy strong {
+      display: block;
+      margin-bottom: 4px;
+    }
+
+    .menu-copy strong {
+      font-size: var(--font-size-14);
+    }
+
+    .menu-copy p {
+      display: none;
+    }
+
+    .sidebar-footer {
+      position: sticky;
+      bottom: 0;
+      padding-top: var(--space-3);
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0) 0%, rgba(248, 250, 252, 0.96) 22%, rgba(248, 250, 252, 1) 100%);
+    }
+
+    .design-link {
+      display: flex;
+      align-items: center;
+      gap: var(--space-3);
+      min-height: 48px;
+      padding: var(--space-3);
+      border-radius: var(--radius-md);
+      background: linear-gradient(135deg, rgba(14, 165, 233, 0.14), rgba(255, 255, 255, 0.96));
+      border: 1px solid rgba(14, 165, 233, 0.18);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .design-copy strong {
+      display: block;
+      margin-bottom: 4px;
+      font-size: var(--font-size-14);
+    }
+
+    .design-copy small {
+      color: var(--text-secondary);
+      line-height: 1.55;
+    }
+
+    .design-arrow {
+      margin-left: auto;
+      color: var(--primary-active);
+      font-size: 20px;
+      line-height: 1;
+    }
+
+    .app-shell.is-collapsed .brand-copy,
+    .app-shell.is-collapsed .sidebar-label,
+    .app-shell.is-collapsed .menu-copy,
+    .app-shell.is-collapsed .design-copy,
+    .app-shell.is-collapsed .design-arrow {
+      display: none;
+    }
+
+    .app-shell.is-collapsed .brand,
+    .app-shell.is-collapsed .module-menu-item,
+    .app-shell.is-collapsed .design-link {
+      justify-content: center;
+    }
+
+    .workspace {
+      min-height: 100vh;
+      margin-left: var(--sidebar-current-width);
+      transition: margin-left 180ms ease;
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: var(--z-sticky);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: var(--page-padding-y) var(--page-padding-x);
+      border-bottom: 1px solid var(--border-default);
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(18px);
+    }
+
+    .topbar-left,
+    .topbar-right,
+    .hero-meta,
+    .card-meta {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .icon-button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: var(--control-height-lg);
+      height: var(--control-height-lg);
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-default);
+      background: var(--bg-container);
+      color: var(--text-primary);
+      cursor: pointer;
+      transition: 160ms ease;
+    }
+
+    .icon-button:hover {
+      background: var(--bg-subtle);
+    }
+
+    .topbar-copy {
+      display: grid;
+      gap: 4px;
+    }
+
+    .topbar-copy strong {
+      font-size: 16px;
+      line-height: 1.2;
+    }
+
+    .topbar-copy span {
+      color: var(--text-secondary);
+      font-size: var(--font-size-13);
+    }
+
+    .search-shell {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: min(360px, 100%);
+      height: var(--control-height-lg);
+      padding: 0 var(--input-padding-x);
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-default);
+      background: var(--bg-container);
+    }
+
+    .search-shell input {
+      width: 100%;
+      border: none;
+      background: transparent;
+      color: var(--text-primary);
+      outline: none;
+    }
+
+    .topbar-tag,
+    .hero-tag,
+    .mini-code,
+    .card-badge,
+    .meta-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-2);
+      padding: 6px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border-default);
+      background: var(--bg-container);
+      color: var(--text-secondary);
+      font-size: var(--font-size-12);
+      font-weight: var(--font-weight-medium);
+    }
+
+    .hero-tag {
+      background: rgba(14, 165, 233, 0.12);
+      border-color: rgba(14, 165, 233, 0.16);
+      color: var(--primary-active);
+    }
+
+    .page-content {
+      display: grid;
+      gap: var(--section-gap);
+      padding: var(--page-padding-y) var(--page-padding-x);
+    }
+
+    .hero,
+    .panel,
+    .entry-card,
+    .empty-state {
+      border-radius: var(--radius-lg);
+      background: rgba(255, 255, 255, 0.92);
+      border: 1px solid var(--border-default);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .hero {
+      position: relative;
+      overflow: hidden;
+      padding: var(--space-6);
+      background: var(--hero-gradient);
+      box-shadow: var(--shadow-xl);
+    }
+
+    .hero::after {
+      content: "";
+      position: absolute;
+      right: -42px;
+      top: -48px;
+      width: 160px;
+      height: 160px;
+      border-radius: 50%;
+      background: rgba(14, 165, 233, 0.14);
+      filter: blur(8px);
+    }
+
+    .hero-inner {
+      position: relative;
+      z-index: 1;
+      display: grid;
+      gap: var(--space-5);
+    }
+
+    .section-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: var(--space-4);
+      flex-wrap: wrap;
+    }
+
+    .section-title {
+      display: grid;
+      gap: var(--space-2);
+    }
+
+    .section-kicker {
+      display: inline-flex;
+      align-items: center;
+      width: fit-content;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(14, 165, 233, 0.12);
+      color: var(--primary-active);
+      font-size: var(--font-size-12);
+      font-weight: var(--font-weight-semibold);
+    }
+
+    .section-title h2,
+    .section-title h3 {
+      margin: 0;
+      line-height: 1.2;
+    }
+
+    .section-title h2 {
+      font-size: var(--font-size-24);
+      letter-spacing: -0.02em;
+    }
+
+    .hero-copy {
+      max-width: 760px;
+    }
+
+    .content-grid {
+      display: grid;
+      gap: var(--section-gap);
+      grid-template-columns: minmax(0, 1.2fr) minmax(320px, 0.72fr);
+      align-items: start;
+    }
+
+    .panel {
+      padding: var(--card-padding);
+    }
+
+    .landing-grid {
+      display: grid;
+      gap: var(--section-gap);
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      margin-top: var(--space-4);
+    }
+
+    .entry-card {
+      display: grid;
+      gap: var(--space-3);
+      padding: var(--card-padding);
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.98), rgba(248, 250, 252, 0.94));
+    }
+
+    .entry-card-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: var(--space-3);
+    }
+
+    .entry-icon,
+    .empty-mark {
+      width: var(--workbench-tab-height);
+      height: var(--workbench-tab-height);
+      border-radius: var(--radius-lg);
+      background: rgba(14, 165, 233, 0.12);
+      color: var(--primary-active);
+      font-size: var(--font-size-14);
+    }
+
+    .entry-title {
+      font-size: var(--font-size-20);
+      line-height: 1.15;
+      margin-bottom: 0;
+    }
+
+    .entry-subtitle {
+      color: var(--text-secondary);
+      font-size: var(--font-size-14);
+    }
+
+    .card-meta {
+      justify-content: space-between;
+    }
+
+    .action-link {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: var(--control-height-md);
+      padding: 0 14px;
+      border-radius: var(--radius-sm);
+    }
+
+    .empty-state {
+      display: grid;
+      gap: var(--space-3);
+      justify-items: center;
+      text-align: center;
+      grid-column: 1 / -1;
+      padding: 32px var(--space-5);
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.96), rgba(248, 250, 252, 0.92));
+    }
+
+    .empty-state strong {
+      font-size: var(--font-size-20);
+      margin-bottom: 0;
+    }
+
+    .status-list,
+    .note-list {
+      display: grid;
+      gap: var(--space-2);
+      padding: 0;
+      margin: var(--space-4) 0 0;
+      list-style: none;
+    }
+
+    .status-item {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: var(--space-3);
+      padding: var(--space-3) 0;
+      border-top: 1px solid var(--border-default);
+    }
+
+    .status-item:first-child {
+      padding-top: 0;
+      border-top: none;
+    }
+
+    .status-copy strong {
+      font-size: var(--font-size-14);
+    }
+
+    .note-list li {
+      position: relative;
+      padding-left: 16px;
+      font-size: var(--font-size-13);
+    }
+
+    .note-list li::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 9px;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: rgba(14, 165, 233, 0.72);
+    }
+
+    .footer-note {
+      padding: 0 4px;
+      color: var(--text-secondary);
+      font-size: var(--font-size-13);
+    }
+
+    @media (max-width: 1180px) {
+      .landing-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 960px) {
+      .workspace {
+        margin-left: 0;
+      }
+
+      .topbar {
+        padding: var(--space-4);
+      }
+
+      .page-content {
+        padding: 16px;
+      }
+
+      .hero,
+      .panel,
+      .entry-card,
+      .empty-state {
+        border-radius: var(--radius-lg);
+      }
+
+      .hero,
+      .panel,
+      .entry-card {
+        padding: var(--card-padding);
+      }
+
+      .content-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .section-title h2 {
+        font-size: 28px;
+      }
+
+      .search-shell {
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell" id="app-shell">
+    <button class="sidebar-scrim" type="button" aria-label="关闭侧边导航" data-close-sidebar></button>
+
+    <aside class="sidebar" aria-label="左侧菜单栏">
+      <div class="brand">
+        <div class="brand-badge">
+          <span class="brand-mark">ERP</span>
+          <span>跨境 ERP 系统</span>
+        </div>
+      </div>
+
+      <div class="sidebar-scroll">
+        <div class="sidebar-label">模块菜单</div>
+        <nav class="module-menu" aria-label="模块切换">
+          <button class="module-menu-item is-active" type="button" data-module="home">
+            <span class="menu-icon">HM</span>
+            <span class="menu-copy">
+              <strong>首页</strong>
+              <p>默认着入页</p>
+            </span>
+          </button>
+          <button class="module-menu-item" type="button" data-module="product">
+            <span class="menu-icon">SP</span>
+            <span class="menu-copy">
+              <strong>商品</strong>
+              <p>商品列表与分类</p>
+            </span>
+          </button>
+          <button class="module-menu-item" type="button" data-module="procurement">
+            <span class="menu-icon">CG</span>
+            <span class="menu-copy">
+              <strong>采购</strong>
+              <p>采购计划与订单</p>
+            </span>
+          </button>
+          <button class="module-menu-item" type="button" data-module="warehouse">
+            <span class="menu-icon">CC</span>
+            <span class="menu-copy">
+              <strong>仓储</strong>
+              <p>库存与入出库</p>
+            </span>
+          </button>
+          <button class="module-menu-item" type="button" data-module="logistics">
+            <span class="menu-icon">WL</span>
+            <span class="menu-copy">
+              <strong>物流</strong>
+              <p>物流轨迹与异常</p>
+            </span>
+          </button>
+          <button class="module-menu-item" type="button" data-module="sales">
+            <span class="menu-icon">XS</span>
+            <span class="menu-copy">
+              <strong>销售</strong>
+              <p>订单与经营分析</p>
+            </span>
+          </button>
+          <button class="module-menu-item" type="button" data-module="system">
+            <span class="menu-icon">XT</span>
+            <span class="menu-copy">
+              <strong>系统</strong>
+              <p>权限、日志与配置</p>
+            </span>
+          </button>
+        </nav>
+      </div>
+
+      <div class="sidebar-footer">
+        <a class="design-link" href="./design-system.html" title="打开 Design System 页面">
+          <span class="design-icon">DS</span>
+          <span class="design-copy">
+            <strong>Design System</strong>
+            <small>固定在左侧底部，点击后跳转到 Design System 页面</small>
+          </span>
+          <span class="design-arrow">›</span>
+        </a>
+      </div>
+    </aside>
+
+    <main class="workspace">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="icon-button" type="button" aria-label="切换侧边导航" aria-expanded="true" data-sidebar-toggle>☰</button>
+          <div class="topbar-copy">
+            <strong>跨境 ERP 首页工作台</strong>
+            <span id="breadcrumb-text">当前模块：首页</span>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <label class="search-shell" aria-label="搜索模块">
+            <span>⌕</span>
+            <input type="text" value="菜单搜索、快捷键 /" readonly>
+          </label>
+          <span class="topbar-tag">Preview v3</span>
+        </div>
+      </header>
+
+      <div class="page-content">
+        <section class="hero">
+          <div class="hero-inner">
+            <div class="section-head">
+              <div class="section-title">
+                <span class="section-kicker">模块着入页</span>
+                <h2 id="landing-title">首页</h2>
+                <p class="hero-copy" id="landing-desc">当前通过左侧菜单栏切换模块。“采购”和“仓储”模块已经接入真实页面入口，其它模块先显示装修提示。</p>
+              </div>
+              <span class="mini-code" id="landing-code">HOME</span>
+            </div>
+
+            <div class="hero-meta" id="hero-meta">
+              <span class="hero-tag">当前已接通 0 个入口</span>
+              <span class="meta-chip">左侧菜单栏切换模块</span>
+              <span class="meta-chip">Design System 固定底部</span>
+            </div>
+          </div>
+        </section>
+
+        <section class="content-grid">
+          <div class="panel">
+            <div class="section-head">
+              <div class="section-title">
+                <span class="section-kicker">模块入口</span>
+                <h3 id="card-panel-title">首页着入页</h3>
+                <p id="card-panel-desc">当前模块还没有接入具体页面卡片，先显示装修提示，后续再逐步补齐入口。</p>
+              </div>
+            </div>
+
+            <div class="landing-grid" id="landing-grid">
+              <div class="empty-state">
+                <span class="empty-mark">HM</span>
+                <strong>该页面正在装修</strong>
+                <p>当前“采购”和“仓储”模块已经接入真实页面入口，其它模块点击后会先展示统一的装修提示。</p>
+              </div>
+            </div>
+          </div>
+
+          <aside class="panel">
+            <div class="section-title">
+              <span class="section-kicker">当前状态</span>
+              <h3 id="status-title">首页状态</h3>
+              <p id="status-desc">当前模块仍处于结构预留阶段。</p>
+            </div>
+
+            <div class="status-list" id="status-list">
+              <div class="status-item">
+                <div class="status-copy">
+                  <strong>入口数量</strong>
+                  <p>当前未接入页面卡片</p>
+                </div>
+                <span class="meta-chip">0</span>
+              </div>
+              <div class="status-item">
+                <div class="status-copy">
+                  <strong>模块切换</strong>
+                  <p>请从左侧菜单栏切换到目标模块。</p>
+                </div>
+              </div>
+            </div>
+
+            <ul class="note-list" id="note-list">
+              <li>左侧侧栏现在只承担模块菜单切换。</li>
+              <li>Design System 始终固定在左侧菜单栏底部。</li>
+              <li>采购和仓储模块当前都已接入可点击的工作台卡片。</li>
+            </ul>
+          </aside>
+        </section>
+
+        <p class="footer-note">当前首页原型已经切到“左侧菜单栏切模块”的结构，后续只需继续给对应模块补卡片即可扩展。</p>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    const modules = {
+      home: {
+        label: "首页",
+        code: "HOME",
+        description: "当前通过左侧菜单栏切换模块。“采购”和“仓储”模块已经接入真实页面入口，其它模块先显示装修提示。",
+        panelTitle: "首页着入页",
+        panelDesc: "当前模块还没有接入具体页面卡片，先显示装修提示，后续再逐步补齐入口。",
+        statusTitle: "首页状态",
+        statusDesc: "当前模块仍处于结构预留阶段。",
+        notes: [
+          "左侧侧栏现在只承担模块菜单切换。",
+          "Design System 始终固定在左侧菜单栏底部。",
+          "采购模块已接入采购计划工作台，仓储模块已接入当前库存查询。"
+        ],
+        statusRows: [
+          { title: "入口数量", desc: "当前未接入页面卡片", meta: "0" },
+          { title: "模块切换", desc: "请从左侧菜单栏切换到目标模块。" }
+        ],
+        cards: []
+      },
+      product: {
+        label: "商品",
+        code: "PRODUCT",
+        description: "商品模块的着入页后续可承接商品列表、分类、SPU / SKU 与定价配置。当前先显示统一装修提示。",
+        panelTitle: "商品着入页",
+        panelDesc: "商品模块当前还没有接入具体页面卡片。",
+        statusTitle: "商品状态",
+        statusDesc: "该页面正在装修。",
+        notes: [
+          "后续可补商品列表与分类页。",
+          "当前仅保留模块切换结构。",
+          "Design System 入口不受模块切换影响。"
+        ],
+        statusRows: [
+          { title: "入口数量", desc: "当前未接入页面卡片", meta: "0" },
+          { title: "页面状态", desc: "该页面正在装修。" }
+        ],
+        cards: []
+      },
+      procurement: {
+        label: "采购",
+        code: "PROCUREMENT",
+        description: "采购模块当前已接入独立的跨境 ERP 壳层文件，采购计划页作为采购模块二级页面运行在系统工作台内，后续可继续挂接更多板块。",
+        panelTitle: "采购着入页",
+        panelDesc: "当前直接提供 ERP 壳层入口，采购计划页通过 view 配置挂接在壳层内。",
+        statusTitle: "采购状态",
+        statusDesc: "采购模块已完成工作台壳层接入。",
+        notes: [
+          "采购模块当前是唯一已接通的模块。",
+          "ERP 壳层已经拆成独立文件，后续可复用到更多模块页面。",
+          "采购计划列表通过嵌入模式挂接在壳层里。"
+        ],
+        statusRows: [
+          { title: "入口数量", desc: "当前已接入独立 ERP 壳层入口", meta: "1" },
+          { title: "页面跳转", desc: "点击卡片按钮会打开 ERP 壳层并加载采购计划视图。" },
+          { title: "扩展方向", desc: "后续建议继续为商品、仓储、物流等页面补充 view 配置。" }
+        ],
+        cards: [
+          {
+            title: "采购计划工作台",
+            subtitle: "Procurement Workbench",
+            desc: "进入独立的跨境 ERP 壳层文件，查看 ERP 级左侧导航、多标签工作区，以及通过 view 配置挂接的采购计划列表内容。",
+            href: "./erp-shell.html?view=purchasePlan",
+            action: "打开工作台",
+            badge: "已接通",
+            meta: "Final / ERP Shell",
+            icon: "PW"
+          }
+        ]
+      },
+      warehouse: {
+        label: "仓储",
+        code: "WAREHOUSE",
+        description: "仓储模块当前已接入当前库存查询页，支持可售、在库、预占与在途库存的一体化查询，后续还可继续挂接入库、出库、盘点与库位管理。",
+        panelTitle: "仓储着入页",
+        panelDesc: "当前直接提供 ERP 壳层入口，当前库存查询页作为仓储模块二级页面运行在系统工作台内。",
+        statusTitle: "仓储状态",
+        statusDesc: "仓储模块已完成当前库存查询工作台接入。",
+        notes: [
+          "当前库存查询页已经挂接到 ERP 壳层内。",
+          "页面支持按仓库、货主和库存状态快速筛选。",
+          "后续可继续补库存总览、入库单与盘点页。"
+        ],
+        statusRows: [
+          { title: "入口数量", desc: "当前已接入独立 ERP 壳层入口", meta: "1" },
+          { title: "页面跳转", desc: "点击卡片按钮会打开 ERP 壳层并加载当前库存查询视图。" },
+          { title: "扩展方向", desc: "后续可继续为仓储模块补入库、出库和盘点等 view 配置。" }
+        ],
+        cards: [
+          {
+            title: "当前库存查询",
+            subtitle: "Current Inventory",
+            desc: "进入独立的跨境 ERP 壳层文件，查看仓储模块下的当前库存查询页，统一浏览可售、在库、预占和在途库存。",
+            href: "./erp-shell.html?view=currentInventory",
+            action: "打开工作台",
+            badge: "已接通",
+            meta: "Final / ERP Shell",
+            icon: "IQ"
+          }
+        ]
+      },
+      logistics: {
+        label: "物流",
+        code: "LOGISTICS",
+        description: "物流模块后续可承接运单、干线、尾程、包裹追踪与物流异常处理等入口。当前先显示统一装修提示。",
+        panelTitle: "物流着入页",
+        panelDesc: "物流模块当前还没有接入具体页面卡片。",
+        statusTitle: "物流状态",
+        statusDesc: "该页面正在装修。",
+        notes: [
+          "后续可补物流轨迹与异常件处理页。",
+          "当前仅保留模块切换结构。",
+          "Design System 入口不受模块切换影响。"
+        ],
+        statusRows: [
+          { title: "入口数量", desc: "当前未接入页面卡片", meta: "0" },
+          { title: "页面状态", desc: "该页面正在装修。" }
+        ],
+        cards: []
+      },
+      sales: {
+        label: "销售",
+        code: "SALES",
+        description: "销售模块后续可承接订单、店铺、渠道、客服与经营分析相关入口。当前先显示统一装修提示。",
+        panelTitle: "销售着入页",
+        panelDesc: "销售模块当前还没有接入具体页面卡片。",
+        statusTitle: "销售状态",
+        statusDesc: "该页面正在装修。",
+        notes: [
+          "后续可补订单列表与经营分析页。",
+          "当前仅保留模块切换结构。",
+          "Design System 入口不受模块切换影响。"
+        ],
+        statusRows: [
+          { title: "入口数量", desc: "当前未接入页面卡片", meta: "0" },
+          { title: "页面状态", desc: "该页面正在装修。" }
+        ],
+        cards: []
+      },
+      system: {
+        label: "系统",
+        code: "SYSTEM",
+        description: "系统模块后续可承接权限、日志、消息中心与参数配置等入口。当前先显示统一装修提示。",
+        panelTitle: "系统着入页",
+        panelDesc: "系统模块当前还没有接入具体页面卡片。",
+        statusTitle: "系统状态",
+        statusDesc: "该页面正在装修。",
+        notes: [
+          "后续可补组织权限与系统日志页。",
+          "当前仅保留模块切换结构。",
+          "Design System 入口不受模块切换影响。"
+        ],
+        statusRows: [
+          { title: "入口数量", desc: "当前未接入页面卡片", meta: "0" },
+          { title: "页面状态", desc: "该页面正在装修。" }
+        ],
+        cards: []
+      }
+    };
+
+    const appShell = document.getElementById("app-shell");
+    const mobileQuery = window.matchMedia("(max-width: 960px)");
+    const compactQuery = window.matchMedia("(max-width: 1280px)");
+    const toggleButtons = document.querySelectorAll("[data-sidebar-toggle]");
+    const closeTriggers = document.querySelectorAll("[data-close-sidebar]");
+    const moduleButtons = document.querySelectorAll(".module-menu-item");
+
+    const breadcrumbText = document.getElementById("breadcrumb-text");
+    const landingTitle = document.getElementById("landing-title");
+    const landingDesc = document.getElementById("landing-desc");
+    const landingCode = document.getElementById("landing-code");
+    const heroMeta = document.getElementById("hero-meta");
+    const cardPanelTitle = document.getElementById("card-panel-title");
+    const cardPanelDesc = document.getElementById("card-panel-desc");
+    const landingGrid = document.getElementById("landing-grid");
+    const statusTitle = document.getElementById("status-title");
+    const statusDesc = document.getElementById("status-desc");
+    const statusList = document.getElementById("status-list");
+    const noteList = document.getElementById("note-list");
+
+    let desktopCollapsed = compactQuery.matches;
+    let currentModule = "home";
+
+    function createCards(module) {
+      if (!module.cards.length) {
+        return (
+          "<div class=\"empty-state\">" +
+            "<span class=\"empty-mark\">" + module.label.slice(0, 1) + "</span>" +
+            "<strong>该页面正在装修</strong>" +
+            "<p>" + module.label + "模块当前还没有挂接具体卡片。当前“采购”和“仓储”模块已经接入了真实页面入口。</p>" +
+          "</div>"
+        );
+      }
+
+      return module.cards
+        .map((card) => (
+          "<article class=\"entry-card\">" +
+            "<div class=\"entry-card-head\">" +
+              "<span class=\"entry-icon\">" + card.icon + "</span>" +
+              "<span class=\"card-badge\">" + card.badge + "</span>" +
+            "</div>" +
+            "<div>" +
+              "<strong class=\"entry-title\">" + card.title + "</strong>" +
+              "<div class=\"entry-subtitle\">" + card.subtitle + "</div>" +
+            "</div>" +
+            "<p class=\"card-desc\">" + card.desc + "</p>" +
+            "<div class=\"card-meta\">" +
+              "<span class=\"meta-chip\">" + card.meta + "</span>" +
+              "<a class=\"ds-button-primary action-link\" href=\"" + card.href + "\">" + card.action + "</a>" +
+            "</div>" +
+          "</article>"
+        ))
+        .join("");
+    }
+
+    function createStatusRows(rows) {
+      return rows
+        .map((row) => (
+          "<div class=\"status-item\">" +
+            "<div class=\"status-copy\">" +
+              "<strong>" + row.title + "</strong>" +
+              "<p>" + row.desc + "</p>" +
+            "</div>" +
+            (row.meta ? "<span class=\"meta-chip\">" + row.meta + "</span>" : "") +
+          "</div>"
+        ))
+        .join("");
+    }
+
+    function createNotes(notes) {
+      return notes.map((note) => "<li>" + note + "</li>").join("");
+    }
+
+    function renderHeroMeta(module) {
+      heroMeta.innerHTML =
+        "<span class=\"hero-tag\">当前已接通 " + module.cards.length + " 个入口</span>" +
+        "<span class=\"meta-chip\">左侧菜单栏切换模块</span>" +
+        "<span class=\"meta-chip\">Design System 固定底部</span>";
+    }
+
+    function setActiveModule(moduleKey) {
+      const module = modules[moduleKey];
+      if (!module) {
+        return;
+      }
+
+      currentModule = moduleKey;
+
+      moduleButtons.forEach((button) => {
+        button.classList.toggle("is-active", button.dataset.module === moduleKey);
+      });
+
+      breadcrumbText.textContent = "当前模块：" + module.label;
+      landingTitle.textContent = module.label;
+      landingDesc.textContent = module.description;
+      landingCode.textContent = module.code;
+      cardPanelTitle.textContent = module.panelTitle;
+      cardPanelDesc.textContent = module.panelDesc;
+      landingGrid.innerHTML = createCards(module);
+      statusTitle.textContent = module.statusTitle;
+      statusDesc.textContent = module.statusDesc;
+      statusList.innerHTML = createStatusRows(module.statusRows);
+      noteList.innerHTML = createNotes(module.notes);
+      renderHeroMeta(module);
+
+      if (location.hash !== "#" + moduleKey) {
+        history.replaceState(null, "", "#" + moduleKey);
+      }
+
+      if (mobileQuery.matches) {
+        appShell.classList.remove("sidebar-open");
+        updateToggleState();
+      }
+    }
+
+    function updateToggleState() {
+      const expanded = mobileQuery.matches
+        ? appShell.classList.contains("sidebar-open")
+        : !appShell.classList.contains("is-collapsed");
+
+      toggleButtons.forEach((button) => {
+        button.setAttribute("aria-expanded", String(expanded));
+      });
+    }
+
+    function syncLayout() {
+      appShell.classList.toggle("is-mobile", mobileQuery.matches);
+
+      if (mobileQuery.matches) {
+        appShell.classList.add("is-collapsed");
+        appShell.classList.remove("sidebar-open");
+      } else {
+        appShell.classList.remove("sidebar-open");
+        appShell.classList.toggle("is-collapsed", desktopCollapsed);
+      }
+
+      updateToggleState();
+    }
+
+    toggleButtons.forEach((button) => {
+      button.addEventListener("click", () => {
+        if (mobileQuery.matches) {
+          appShell.classList.toggle("sidebar-open");
+        } else {
+          desktopCollapsed = !appShell.classList.contains("is-collapsed");
+          appShell.classList.toggle("is-collapsed", desktopCollapsed);
+        }
+
+        updateToggleState();
+      });
+    });
+
+    closeTriggers.forEach((trigger) => {
+      trigger.addEventListener("click", () => {
+        appShell.classList.remove("sidebar-open");
+        updateToggleState();
+      });
+    });
+
+    moduleButtons.forEach((button) => {
+      button.addEventListener("click", () => {
+        setActiveModule(button.dataset.module);
+      });
+    });
+
+    compactQuery.addEventListener("change", (event) => {
+      if (!mobileQuery.matches) {
+        desktopCollapsed = event.matches;
+        syncLayout();
+      }
+    });
+
+    mobileQuery.addEventListener("change", () => {
+      if (!mobileQuery.matches) {
+        desktopCollapsed = compactQuery.matches;
+      }
+
+      syncLayout();
+    });
+
+    window.addEventListener("hashchange", () => {
+      const moduleKey = location.hash.replace("#", "");
+      if (modules[moduleKey]) {
+        setActiveModule(moduleKey);
+      }
+    });
+
+    const initialModule = location.hash.replace("#", "");
+    if (modules[initialModule]) {
+      currentModule = initialModule;
+    }
+
+    setActiveModule(currentModule);
+    syncLayout();
+  </script>
+</body>
+</html>

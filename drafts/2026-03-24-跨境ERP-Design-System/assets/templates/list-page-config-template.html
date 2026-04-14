@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>列表页字段配置模板</title>
+  <link rel="stylesheet" href="../styles/ui-foundation.css">
+  <style>
+    body {
+      margin: 0;
+      background: #f4f7fb;
+      color: var(--text-primary);
+      font-family: "PingFang SC", "Microsoft YaHei", sans-serif;
+    }
+
+    .demo-shell {
+      min-height: 100vh;
+      padding: 40px;
+      display: grid;
+      align-content: start;
+      gap: 16px;
+    }
+
+    .demo-card {
+      padding: 24px;
+      border: 1px solid var(--border-default);
+      border-radius: 16px;
+      background: var(--bg-container);
+      box-shadow: var(--shadow-card);
+      display: grid;
+      gap: 12px;
+    }
+
+    .demo-card p {
+      margin: 0;
+      color: var(--text-secondary);
+      font-size: var(--font-size-13);
+      line-height: 1.7;
+    }
+  </style>
+</head>
+<body>
+  <main class="demo-shell">
+    <section class="demo-card">
+      <h1 style="margin: 0; font-size: 24px;">列表页字段配置模板</h1>
+      <p>这份模板演示的是“字段配置抽屉”的通用接线方式。其他列表页只需要保留下面这组 DOM 结构，并在脚本里提供自己的 `sections`、`state` 和页面刷新函数，就可以直接复用。</p>
+      <div class="header-actions">
+        <button class="ds-button-primary" id="openLabelConfig" type="button">打开字段配置</button>
+        <button class="ds-button-secondary" id="exportLabelConfig" type="button">导出 JSON</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- 下面这组节点建议直接复用；id 也是运行时最常用的默认命名 -->
+  <div class="config-backdrop" id="labelConfigBackdrop"></div>
+  <aside class="config-drawer" id="labelConfigDrawer" aria-hidden="true">
+    <div class="config-header">
+      <div>
+        <div class="config-title">字段配置</div>
+        <div class="config-subtitle">支持字段文案、列显隐、行项目文案和 JSON 导入导出。</div>
+      </div>
+      <button class="icon-button" id="closeLabelConfig" type="button">×</button>
+    </div>
+
+    <div class="config-layout">
+      <nav class="config-nav" id="labelConfigNav" aria-label="字段配置分组导航"></nav>
+      <div class="config-body" id="labelConfigForm"></div>
+    </div>
+
+    <div class="config-footer">
+      <div class="header-actions">
+        <button class="ds-button-secondary" id="importLabelConfig" type="button">导入 JSON</button>
+        <button class="ds-button-secondary" id="exportLabelConfigFooter" type="button">导出 JSON</button>
+        <button class="ds-button-secondary" id="resetLabelConfig" type="button">恢复默认</button>
+      </div>
+      <div class="header-actions">
+        <button class="ds-button-secondary" id="cancelLabelConfig" type="button">取消</button>
+        <button class="ds-button-primary" id="saveLabelConfig" type="button">保存并应用</button>
+      </div>
+    </div>
+
+    <input id="importLabelConfigInput" type="file" accept="application/json,.json" hidden>
+  </aside>
+
+  <script src="../scripts/list-page-config-runtime.js"></script>
+  <script>
+    const storageKey = "demo-list-page-config";
+    const defaultConfig = {
+      labels: {
+        pageTitle: "采购计划列表",
+        supplier: "供应商",
+        warehouse: "收货仓库"
+      },
+      columns: {
+        supplier: true,
+        warehouse: true,
+        amount: true
+      },
+      cellTexts: {
+        actionDetail: "详情",
+        statusApproved: "已审核"
+      },
+      rowItems: [
+        {
+          supplier: "华东样例供应商",
+          warehouse: "上海鲜仓",
+          amount: "128,000.00",
+          status: "已审核"
+        }
+      ]
+    };
+
+    const state = {
+      activeConfigSectionId: "pageInfo",
+      collapsedSections: {}
+    };
+
+    const sections = [
+      {
+        id: "pageInfo",
+        title: "页面信息",
+        description: "维护标题或筛选区字段名。",
+        fields: [
+          { key: "pageTitle", label: "页面标题" },
+          { key: "supplier", label: "供应商字段名" },
+          { key: "warehouse", label: "仓库字段名" }
+        ]
+      },
+      {
+        id: "columnVisibility",
+        title: "表格列显示",
+        description: "控制当前列表页的列显隐。",
+        layout: "checkbox",
+        fields: [
+          { key: "columnSupplier", label: "供应商", meta: "columns.supplier" },
+          { key: "columnWarehouse", label: "仓库", meta: "columns.warehouse" },
+          { key: "columnAmount", label: "金额", meta: "columns.amount" }
+        ]
+      },
+      {
+        id: "rowItem1",
+        title: "行项目 1",
+        description: "修改列表中首行示例数据。",
+        collapsible: true,
+        collapsed: true,
+        fields: [
+          { key: "row-supplier-0", label: "供应商文案" },
+          { key: "row-warehouse-0", label: "仓库文案" },
+          { key: "row-amount-0", label: "金额文案" }
+        ]
+      }
+    ];
+
+    const els = {
+      open: document.getElementById("openLabelConfig"),
+      close: document.getElementById("closeLabelConfig"),
+      cancel: document.getElementById("cancelLabelConfig"),
+      backdrop: document.getElementById("labelConfigBackdrop"),
+      drawer: document.getElementById("labelConfigDrawer"),
+      nav: document.getElementById("labelConfigNav"),
+      form: document.getElementById("labelConfigForm"),
+      importButton: document.getElementById("importLabelConfig"),
+      importInput: document.getElementById("importLabelConfigInput"),
+      exportButtons: [
+        document.getElementById("exportLabelConfig"),
+        document.getElementById("exportLabelConfigFooter")
+      ],
+      reset: document.getElementById("resetLabelConfig"),
+      save: document.getElementById("saveLabelConfig")
+    };
+
+    function buildDraftValues(config) {
+      return {
+        pageTitle: config.labels.pageTitle,
+        supplier: config.labels.supplier,
+        warehouse: config.labels.warehouse,
+        columnSupplier: config.columns.supplier,
+        columnWarehouse: config.columns.warehouse,
+        columnAmount: config.columns.amount,
+        "row-supplier-0": config.rowItems[0]?.supplier || "",
+        "row-warehouse-0": config.rowItems[0]?.warehouse || "",
+        "row-amount-0": config.rowItems[0]?.amount || ""
+      };
+    }
+
+    function normalizeDraftValues(values, currentConfig) {
+      return {
+        labels: {
+          ...currentConfig.labels,
+          pageTitle: values.pageTitle,
+          supplier: values.supplier,
+          warehouse: values.warehouse
+        },
+        columns: {
+          ...currentConfig.columns,
+          supplier: values.columnSupplier,
+          warehouse: values.columnWarehouse,
+          amount: values.columnAmount
+        },
+        cellTexts: { ...currentConfig.cellTexts },
+        rowItems: [
+          {
+            ...currentConfig.rowItems[0],
+            supplier: values["row-supplier-0"],
+            warehouse: values["row-warehouse-0"],
+            amount: values["row-amount-0"]
+          }
+        ]
+      };
+    }
+
+    function rerenderConfigPanel(config) {
+      const draft = buildDraftValues(config);
+      const resolvedSections = sections.map((section) => ({
+        ...section,
+        collapsed: state.collapsedSections[section.id] ?? section.collapsed
+      }));
+
+      window.ListPageConfigRuntime.renderSections(els.form, resolvedSections, draft);
+      window.ListPageConfigRuntime.renderNavigation(els.nav, resolvedSections, state.activeConfigSectionId);
+      window.ListPageConfigRuntime.bindSectionInteractions({
+        navContainer: els.nav,
+        formContainer: els.form,
+        getCollapsed: (sectionId) => state.collapsedSections[sectionId],
+        onCollapsedChange: (sectionId, collapsed) => {
+          state.collapsedSections[sectionId] = collapsed;
+        },
+        onActiveChange: (sectionId) => {
+          state.activeConfigSectionId = sectionId;
+        }
+      });
+    }
+
+    function setConfigPanelOpen(isOpen) {
+      els.backdrop.classList.toggle("is-open", isOpen);
+      els.drawer.classList.toggle("is-open", isOpen);
+      els.drawer.setAttribute("aria-hidden", isOpen ? "false" : "true");
+    }
+
+    function applyConfig(nextConfig) {
+      window.ListPageConfigRuntime.saveJson(storageKey, nextConfig);
+      rerenderConfigPanel(nextConfig);
+      console.log("这里接你自己的页面刷新逻辑", nextConfig);
+    }
+
+    const savedConfig = window.ListPageConfigRuntime.loadJson(storageKey);
+    let currentConfig = window.ListPageConfigRuntime.normalizeListPageConfig(savedConfig || defaultConfig, {
+      defaultLabels: defaultConfig.labels,
+      defaultColumns: defaultConfig.columns,
+      defaultCellTexts: defaultConfig.cellTexts,
+      defaultRowItems: defaultConfig.rowItems
+    });
+
+    rerenderConfigPanel(currentConfig);
+
+    els.open.addEventListener("click", () => setConfigPanelOpen(true));
+    [els.close, els.cancel, els.backdrop].forEach((element) => {
+      element.addEventListener("click", () => setConfigPanelOpen(false));
+    });
+
+    els.save.addEventListener("click", () => {
+      const values = window.ListPageConfigRuntime.collectValues(els.form, sections, buildDraftValues(currentConfig));
+      currentConfig = normalizeDraftValues(values, currentConfig);
+      applyConfig(currentConfig);
+      setConfigPanelOpen(false);
+    });
+
+    els.reset.addEventListener("click", () => {
+      currentConfig = window.ListPageConfigRuntime.normalizeListPageConfig(defaultConfig, {
+        defaultLabels: defaultConfig.labels,
+        defaultColumns: defaultConfig.columns,
+        defaultCellTexts: defaultConfig.cellTexts,
+        defaultRowItems: defaultConfig.rowItems
+      });
+      applyConfig(currentConfig);
+    });
+
+    els.exportButtons.forEach((button) => {
+      button.addEventListener("click", () => {
+        window.ListPageConfigRuntime.exportJson("list-page-config-template.json", currentConfig);
+      });
+    });
+
+    els.importButton.addEventListener("click", () => {
+      els.importInput.click();
+    });
+
+    els.importInput.addEventListener("change", async () => {
+      const [file] = els.importInput.files || [];
+      if (!file) return;
+
+      const imported = await window.ListPageConfigRuntime.readJsonFile(file);
+      currentConfig = window.ListPageConfigRuntime.normalizeListPageConfig(imported, {
+        defaultLabels: defaultConfig.labels,
+        defaultColumns: defaultConfig.columns,
+        defaultCellTexts: defaultConfig.cellTexts,
+        defaultRowItems: defaultConfig.rowItems
+      });
+      applyConfig(currentConfig);
+      els.importInput.value = "";
+    });
+  </script>
+</body>
+</html>

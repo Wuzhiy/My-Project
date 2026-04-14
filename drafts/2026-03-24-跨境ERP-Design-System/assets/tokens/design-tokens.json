@@ -1,0 +1,250 @@
+{
+  "meta": {
+    "name": "Overseas Warehouse ERP Design Tokens",
+    "version": "0.1.0",
+    "updatedAt": "2026-03-24",
+    "description": "Lightweight token baseline for a B2B overseas warehouse ERP admin system.",
+    "reference": [
+      "https://vita-design-b2b-backend-admin-proto.vercel.app/"
+    ]
+  },
+  "primitive": {
+    "color": {
+      "blue": {
+        "50": "#F0F9FF",
+        "100": "#E0F2FE",
+        "200": "#BAE6FD",
+        "500": "#0EA5E9",
+        "600": "#0284C7",
+        "700": "#0369A1"
+      },
+      "slate": {
+        "0": "#FFFFFF",
+        "50": "#F8FAFC",
+        "100": "#F1F5F9",
+        "200": "#E2E8F0",
+        "300": "#CBD5E1",
+        "400": "#94A3B8",
+        "500": "#64748B",
+        "700": "#334155",
+        "900": "#0F172A"
+      },
+      "green": {
+        "50": "#ECFDF5",
+        "500": "#10B981",
+        "700": "#047857"
+      },
+      "amber": {
+        "50": "#FFFBEB",
+        "500": "#F59E0B",
+        "700": "#B45309"
+      },
+      "red": {
+        "50": "#FEF2F2",
+        "500": "#EF4444",
+        "700": "#B91C1C"
+      },
+      "cyan": {
+        "50": "#ECFEFF",
+        "500": "#06B6D4",
+        "700": "#0E7490"
+      }
+    },
+    "fontFamily": {
+      "base": "Inter, PingFang SC, Segoe UI, sans-serif",
+      "mono": "JetBrains Mono, SFMono-Regular, monospace"
+    },
+    "fontSize": {
+      "12": "12px",
+      "13": "13px",
+      "14": "14px",
+      "16": "16px",
+      "20": "20px",
+      "24": "24px"
+    },
+    "fontWeight": {
+      "regular": 400,
+      "medium": 500,
+      "semibold": 600
+    },
+    "space": {
+      "1": "4px",
+      "2": "8px",
+      "3": "12px",
+      "4": "16px",
+      "5": "20px",
+      "6": "24px",
+      "8": "32px"
+    },
+    "radius": {
+      "sm": "6px",
+      "md": "8px",
+      "lg": "12px",
+      "pill": "999px"
+    },
+    "shadow": {
+      "sm": "0 1px 2px rgba(15, 23, 42, 0.06)",
+      "md": "0 8px 24px rgba(15, 23, 42, 0.08)"
+    },
+    "zIndex": {
+      "base": 1,
+      "dropdown": 1000,
+      "sticky": 1100,
+      "drawer": 1200,
+      "modal": 1300,
+      "toast": 1400
+    }
+  },
+  "semantic": {
+    "color": {
+      "bgPage": "#F8FAFC",
+      "bgContainer": "#FFFFFF",
+      "bgSubtle": "#F1F5F9",
+      "bgDisabled": "#F8FAFC",
+      "textPrimary": "#0F172A",
+      "textSecondary": "#64748B",
+      "textMuted": "#94A3B8",
+      "textOnPrimary": "#FFFFFF",
+      "borderDefault": "#E2E8F0",
+      "borderStrong": "#CBD5E1",
+      "primary": "#0EA5E9",
+      "primaryHover": "#0284C7",
+      "primaryActive": "#0369A1",
+      "primarySubtle": "#E0F2FE",
+      "link": "#0284C7",
+      "focusRing": "rgba(14, 165, 233, 0.18)",
+      "success": "#10B981",
+      "successSubtle": "#ECFDF5",
+      "warning": "#F59E0B",
+      "warningSubtle": "#FFFBEB",
+      "danger": "#EF4444",
+      "dangerSubtle": "#FEF2F2",
+      "info": "#06B6D4",
+      "infoSubtle": "#ECFEFF"
+    },
+    "statusTag": {
+      "draft": {
+        "bg": "#F1F5F9",
+        "text": "#64748B",
+        "border": "#E2E8F0"
+      },
+      "pending": {
+        "bg": "#E0F2FE",
+        "text": "#0369A1",
+        "border": "#BAE6FD"
+      },
+      "processing": {
+        "bg": "#ECFEFF",
+        "text": "#0E7490",
+        "border": "#A5F3FC"
+      },
+      "success": {
+        "bg": "#ECFDF5",
+        "text": "#047857",
+        "border": "#A7F3D0"
+      },
+      "closed": {
+        "bg": "#F1F5F9",
+        "text": "#475569",
+        "border": "#CBD5E1"
+      },
+      "danger": {
+        "bg": "#FEF2F2",
+        "text": "#B91C1C",
+        "border": "#FECACA"
+      },
+      "warning": {
+        "bg": "#FFFBEB",
+        "text": "#B45309",
+        "border": "#FDE68A"
+      }
+    },
+    "statusAlias": {
+      "documentStatus": {
+        "DRAFT": "draft",
+        "PENDING": "pending",
+        "CONFIRMED": "success",
+        "PROCESSING": "processing",
+        "COMPLETED": "success",
+        "CANCELLED": "danger",
+        "CLOSED": "closed"
+      },
+      "approvalStatus": {
+        "UNSUBMITTED": "draft",
+        "PENDING_APPROVAL": "pending",
+        "APPROVED": "success",
+        "REJECTED": "danger",
+        "REVOKED": "closed"
+      },
+      "inventoryStatus": {
+        "IN_STOCK": "success",
+        "LOW_STOCK": "warning",
+        "OUT_OF_STOCK": "danger",
+        "RESERVED": "processing",
+        "FROZEN": "closed",
+        "IN_TRANSIT": "processing"
+      },
+      "operationStatus": {
+        "PENDING_ASSIGN": "pending",
+        "PENDING_EXECUTION": "pending",
+        "PICKING": "processing",
+        "PACKING": "processing",
+        "PUTAWAY": "processing",
+        "SHIPPING": "processing",
+        "DONE": "success",
+        "BLOCKED": "warning",
+        "FAILED": "danger"
+      },
+      "syncStatus": {
+        "NOT_SYNCED": "draft",
+        "SYNCING": "processing",
+        "SYNC_SUCCESS": "success",
+        "PARTIAL_SUCCESS": "warning",
+        "SYNC_FAILED": "danger"
+      },
+      "exceptionStatus": {
+        "OPEN": "danger",
+        "IN_PROGRESS": "processing",
+        "PENDING_CONFIRM": "pending",
+        "RESOLVED": "success",
+        "IGNORED": "closed",
+        "ESCALATED": "warning"
+      }
+    }
+  },
+  "component": {
+    "controlHeight": {
+      "sm": "28px",
+      "md": "32px",
+      "lg": "36px"
+    },
+    "button": {
+      "paddingX": "12px",
+      "paddingXCompact": "10px",
+      "radius": "6px"
+    },
+    "input": {
+      "paddingX": "12px",
+      "radius": "6px"
+    },
+    "tag": {
+      "height": "24px",
+      "paddingX": "8px",
+      "radius": "999px"
+    },
+    "table": {
+      "headerHeight": "40px",
+      "rowHeight": "40px",
+      "cellPaddingX": "12px"
+    },
+    "tabs": {
+      "workbenchHeight": "40px"
+    },
+    "layout": {
+      "pagePaddingX": "24px",
+      "pagePaddingY": "16px",
+      "cardPadding": "16px",
+      "sectionGap": "16px"
+    }
+  }
+}

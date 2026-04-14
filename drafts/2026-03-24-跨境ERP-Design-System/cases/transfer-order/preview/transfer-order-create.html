@@ -1,0 +1,833 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>新建调拨单 Demo</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%230EA5E9'/%3E%3Cpath d='M18 18h28v8H18zm0 14h28v14H18z' fill='white'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../../../assets/styles/ui-foundation.css">
+  <style>
+    :root {
+      --page-bg: #f5f7fb;
+      --card-radius: 16px;
+      --card-shadow: 0 8px 28px rgba(15, 23, 42, 0.05);
+      --line-min-width: 980px;
+      --danger-ring: rgba(239, 68, 68, 0.16);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at top right, rgba(14, 165, 233, 0.08), transparent 18%),
+        var(--page-bg);
+      color: var(--text-primary);
+      font-family: var(--font-family-base);
+    }
+
+    button,
+    input,
+    select,
+    textarea {
+      font: inherit;
+    }
+
+    .page {
+      padding: 20px 20px 120px;
+    }
+
+    .page-header,
+    .header-main,
+    .summary-row,
+    .card-head,
+    .sticky-actions,
+    .sticky-actions-right {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .page-header {
+      margin-bottom: 14px;
+    }
+
+    .back-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      height: 36px;
+      padding: 0 14px;
+      border: 1px solid rgba(148, 163, 184, 0.24);
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.82);
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: 160ms ease;
+    }
+
+    .back-link:hover {
+      color: var(--text-primary);
+      border-color: rgba(14, 165, 233, 0.28);
+      box-shadow: 0 6px 20px rgba(14, 165, 233, 0.1);
+    }
+
+    .header-main {
+      justify-content: space-between;
+      width: 100%;
+      align-items: flex-start;
+    }
+
+    .header-copy {
+      display: grid;
+      gap: 6px;
+    }
+
+    .header-copy h1 {
+      margin: 0;
+      font-size: 28px;
+      line-height: 1.18;
+      letter-spacing: -0.02em;
+    }
+
+    .header-copy p {
+      margin: 0;
+      color: var(--text-secondary);
+      font-size: var(--font-size-13);
+    }
+
+    .message-box {
+      display: none;
+      margin-bottom: 12px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid rgba(16, 185, 129, 0.18);
+      background: rgba(236, 253, 245, 0.96);
+      color: #0f766e;
+      font-size: var(--font-size-13);
+      line-height: 1.5;
+    }
+
+    .message-box.is-visible {
+      display: block;
+    }
+
+    .message-box.is-warning {
+      border-color: rgba(245, 158, 11, 0.22);
+      background: rgba(255, 251, 235, 0.96);
+      color: #9a6700;
+    }
+
+    .card {
+      margin-bottom: 12px;
+      background: rgba(255, 255, 255, 0.96);
+      border: 1px solid rgba(226, 232, 240, 0.9);
+      border-radius: var(--card-radius);
+      box-shadow: var(--card-shadow);
+    }
+
+    .summary-card,
+    .section-card {
+      padding: 16px 18px 18px;
+    }
+
+    .summary-box {
+      flex: 1 1 0;
+      min-width: 180px;
+      padding: 14px;
+      border-radius: 14px;
+      background: rgba(248, 250, 252, 0.92);
+      border: 1px solid rgba(226, 232, 240, 0.86);
+      display: grid;
+      gap: 6px;
+    }
+
+    .summary-box span {
+      color: var(--text-secondary);
+      font-size: var(--font-size-12);
+    }
+
+    .summary-box strong {
+      font-size: 22px;
+      letter-spacing: -0.02em;
+    }
+
+    .summary-box em {
+      color: var(--text-secondary);
+      font-style: normal;
+      font-size: var(--font-size-12);
+    }
+
+    .card-head {
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+
+    .card-head h2 {
+      margin: 0;
+      font-size: 17px;
+      line-height: 1.2;
+    }
+
+    .card-head p {
+      margin: 0;
+      color: var(--text-secondary);
+      font-size: var(--font-size-12);
+    }
+
+    .ghost-button {
+      height: 32px;
+      border-radius: 8px;
+      padding: 0 12px;
+      border: 1px solid var(--border-default);
+      background: var(--bg-container);
+      color: var(--text-primary);
+      font-size: var(--font-size-13);
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 16px 14px;
+    }
+
+    .field {
+      display: grid;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .field.is-span-2 {
+      grid-column: span 2;
+    }
+
+    .field.is-span-4 {
+      grid-column: 1 / -1;
+    }
+
+    .field label {
+      color: var(--text-secondary);
+      font-size: var(--font-size-12);
+      font-weight: var(--font-weight-medium);
+    }
+
+    .required {
+      color: var(--danger);
+    }
+
+    .table-input,
+    .textarea {
+      width: 100%;
+      min-width: 0;
+      height: 36px;
+      padding: 0 12px;
+      border: 1px solid var(--border-default);
+      border-radius: 8px;
+      background: var(--bg-container);
+      color: var(--text-primary);
+      outline: none;
+      transition: 160ms ease;
+      font-size: var(--font-size-13);
+    }
+
+    .table-input:focus,
+    .textarea:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px var(--focus-ring);
+    }
+
+    .textarea {
+      min-height: 96px;
+      padding: 10px 12px;
+      resize: vertical;
+    }
+
+    .field.has-error .table-input,
+    .line-input.is-error {
+      border-color: var(--danger);
+      box-shadow: 0 0 0 3px var(--danger-ring);
+    }
+
+    .error-text {
+      color: var(--danger);
+      font-size: 12px;
+      line-height: 1.4;
+    }
+
+    .error-text:empty {
+      display: none;
+    }
+
+    .table-shell {
+      overflow-x: auto;
+      padding-bottom: 6px;
+    }
+
+    table {
+      width: 100%;
+      min-width: var(--line-min-width);
+      border-collapse: separate;
+      border-spacing: 0;
+      table-layout: fixed;
+    }
+
+    thead {
+      background: #fbfcfe;
+    }
+
+    th,
+    td {
+      padding: 0 12px;
+      border-bottom: 1px solid #edf1f6;
+      text-align: left;
+      white-space: nowrap;
+      vertical-align: middle;
+    }
+
+    th {
+      height: 40px;
+      color: var(--text-secondary);
+      font-size: 12px;
+      font-weight: var(--font-weight-semibold);
+    }
+
+    td {
+      height: 68px;
+      font-size: 13px;
+      color: #273246;
+      background: var(--bg-container);
+    }
+
+    th.number,
+    td.number {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      font-family: var(--font-family-mono);
+    }
+
+    .line-input {
+      width: 100%;
+      min-width: 0;
+      height: 36px;
+      padding: 0 10px;
+      border: 1px solid var(--border-default);
+      border-radius: 8px;
+      background: var(--bg-container);
+      color: var(--text-primary);
+      outline: none;
+      font-size: var(--font-size-13);
+    }
+
+    .line-input:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px var(--focus-ring);
+    }
+
+    .link-danger {
+      padding: 0;
+      border: none;
+      background: transparent;
+      color: var(--danger);
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    .table-note {
+      color: var(--text-secondary);
+      font-size: var(--font-size-12);
+      margin-top: 12px;
+    }
+
+    .sticky-actions {
+      position: fixed;
+      left: 20px;
+      right: 20px;
+      bottom: 20px;
+      justify-content: space-between;
+      padding: 14px 16px;
+      border-radius: 16px;
+      background: rgba(15, 23, 42, 0.92);
+      color: rgba(255, 255, 255, 0.92);
+      box-shadow: 0 12px 36px rgba(15, 23, 42, 0.22);
+    }
+
+    .sticky-actions-right {
+      justify-content: flex-end;
+    }
+
+    .sticky-note {
+      color: rgba(255, 255, 255, 0.72);
+      font-size: var(--font-size-12);
+    }
+
+    .ds-button-primary,
+    .ds-button-secondary {
+      height: 36px;
+      border-radius: 8px;
+      padding: 0 14px;
+      font-size: var(--font-size-13);
+    }
+
+    @media (max-width: 1080px) {
+      .form-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 760px) {
+      .page {
+        padding: 16px 16px 110px;
+      }
+
+      .header-copy h1 {
+        font-size: 26px;
+      }
+
+      .form-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .field.is-span-2,
+      .field.is-span-4 {
+        grid-column: auto;
+      }
+
+      .sticky-actions {
+        left: 16px;
+        right: 16px;
+        bottom: 16px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <section class="page-header">
+      <button class="back-link" id="backButton" type="button">← 返回调拨单列表</button>
+      <div class="header-main">
+        <div class="header-copy">
+          <h1 id="pageTitle">新建调拨单</h1>
+          <p id="pageSubtitle">填写调出仓、调入仓、预计到货日和调拨明细，提交后写入共享原型数据，并回到调拨单列表。</p>
+        </div>
+        <div class="sticky-actions-right" id="pageHeaderActions"></div>
+      </div>
+    </section>
+
+    <section class="message-box" id="messageBox" aria-live="polite"></section>
+
+    <section class="card summary-card">
+      <div class="summary-row" id="summaryRow"></div>
+    </section>
+
+    <section class="card section-card">
+      <div class="card-head">
+        <div>
+          <h2 id="sectionBasicTitle">基础信息</h2>
+          <p id="sectionBasicDesc">基础字段会进入单头信息，并影响列表页的筛选项与展示摘要。</p>
+        </div>
+      </div>
+      <div class="form-grid">
+        <div class="field" id="fieldFromWarehouse">
+          <label for="fromWarehouse" id="labelFromWarehouse"><span class="required">*</span> 调出仓</label>
+          <select class="table-input" id="fromWarehouse"></select>
+          <div class="error-text" id="errorFromWarehouse"></div>
+        </div>
+        <div class="field" id="fieldToWarehouse">
+          <label for="toWarehouse" id="labelToWarehouse"><span class="required">*</span> 调入仓</label>
+          <select class="table-input" id="toWarehouse"></select>
+          <div class="error-text" id="errorToWarehouse"></div>
+        </div>
+        <div class="field" id="fieldExpectedDate">
+          <label for="expectedDate" id="labelExpectedDate"><span class="required">*</span> 预计到货日</label>
+          <input class="table-input" id="expectedDate" type="date">
+          <div class="error-text" id="errorExpectedDate"></div>
+        </div>
+        <div class="field" id="fieldCreatedBy">
+          <label for="createdBy" id="labelCreatedBy"><span class="required">*</span> 创建人</label>
+          <input class="table-input" id="createdBy" type="text" value="仓储主管">
+          <div class="error-text" id="errorCreatedBy"></div>
+        </div>
+        <div class="field is-span-2" id="fieldCreatorTeam">
+          <label for="creatorTeam" id="labelCreatorTeam"><span class="required">*</span> 创建团队</label>
+          <input class="table-input" id="creatorTeam" type="text" value="仓储运营组">
+          <div class="error-text" id="errorCreatorTeam"></div>
+        </div>
+        <div class="field is-span-2" id="fieldRemark">
+          <label for="remark" id="labelRemark">业务备注</label>
+          <textarea class="textarea" id="remark">本单用于仓间补货，后续如存在尾货，可在收货页执行结束到货。</textarea>
+          <div class="error-text" id="errorRemark"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card section-card">
+      <div class="card-head">
+        <div>
+          <h2 id="sectionLineTitle">调拨明细</h2>
+          <p id="sectionLineDesc">调拨总数量 = 所有明细行计划调拨数量汇总，已收数量初始为 0。</p>
+        </div>
+        <button class="ghost-button" id="addLineButton" type="button">新增明细行</button>
+      </div>
+      <div class="table-shell">
+        <table>
+          <thead>
+            <tr>
+              <th style="width:180px;" id="lineHeadSku">SKU</th>
+              <th style="width:280px;" id="lineHeadProductName">商品名称</th>
+              <th style="width:120px;" class="number" id="lineHeadPlanQty">计划调拨数量</th>
+              <th style="width:120px;" id="lineHeadActions">操作</th>
+            </tr>
+          </thead>
+          <tbody id="lineBody"></tbody>
+        </table>
+      </div>
+      <div class="table-note">至少保留 1 条有效明细。提交后系统会自动计算 `SKU 种数`、`调拨总数量`、`已收数量` 和 `到货状态`。</div>
+    </section>
+  </main>
+
+  <section class="sticky-actions">
+    <div>
+      <strong id="stickyTitle">提交后将写入调拨单共享数据</strong>
+      <div class="sticky-note" id="stickyNote">保存待处理会进入 `待处理`，提交审核会直接进入 `待审核` 并显示在对应 Tab 下。</div>
+    </div>
+    <div class="sticky-actions-right">
+      <button class="ds-button-secondary" id="cancelButton" type="button">取消</button>
+      <button class="ds-button-secondary" id="savePendingButton" type="button">保存待处理</button>
+      <button class="ds-button-primary" id="submitReviewButton" type="button">提交审核</button>
+    </div>
+  </section>
+
+  <script src="./transfer-order-store.js"></script>
+  <script src="../../../assets/scripts/list-page-config-runtime.js"></script>
+  <script src="../../../assets/scripts/page-config-helper.js"></script>
+  <script src="../../../assets/scripts/page-feedback-helper.js"></script>
+  <script>
+    const warehouseOptions = window.TransferOrderStore.getWarehouseOptions();
+    const messageBoxController = window.PageFeedbackHelper.init({
+      selector: "#messageBox"
+    });
+
+    const state = {
+      header: {
+        fromWarehouse: "",
+        toWarehouse: "",
+        expectedDate: getDefaultExpectedDate(),
+        createdBy: "仓储主管",
+        creatorTeam: "仓储运营组",
+        remark: "本单用于仓间补货，后续如存在尾货，可在收货页执行结束到货。"
+      },
+      lines: [
+        createLineItem({ sku: "SKU-NEW-001", name: "示例商品 A", planQty: 60 }),
+        createLineItem({ sku: "SKU-NEW-002", name: "示例商品 B", planQty: 40 })
+      ],
+      errors: {
+        header: {},
+        lines: {}
+      }
+    };
+
+    function getDefaultExpectedDate() {
+      const now = new Date();
+      now.setDate(now.getDate() + 3);
+      const year = now.getFullYear();
+      const month = String(now.getMonth() + 1).padStart(2, "0");
+      const day = String(now.getDate()).padStart(2, "0");
+      return `${year}-${month}-${day}`;
+    }
+
+    function createLineItem(initial = {}) {
+      return {
+        id: `line-${Math.random().toString(36).slice(2, 10)}`,
+        sku: initial.sku || "",
+        name: initial.name || "",
+        planQty: Number(initial.planQty || 0)
+      };
+    }
+
+    function navigateToShellView(view, params = {}) {
+      const url = new URL(`../../../examples/system/erp-shell.html?view=${view}`, window.location.href);
+      Object.entries(params).forEach(([key, value]) => {
+        if (value !== undefined && value !== null && value !== "") {
+          url.searchParams.set(key, value);
+        }
+      });
+
+      const nextUrl = `${url.pathname}${url.search}`;
+      try {
+        if (window.top && window.top !== window) {
+          window.top.location.href = nextUrl;
+          return;
+        }
+      } catch (error) {
+        // Ignore cross-frame access errors in local preview mode.
+      }
+      window.location.href = nextUrl;
+    }
+
+    function setFieldError(fieldId, message) {
+      state.errors.header[fieldId] = message;
+    }
+
+    function clearErrors() {
+      state.errors = {
+        header: {},
+        lines: {}
+      };
+    }
+
+    function showMessage(message, tone = "success") {
+      messageBoxController.show(message, tone);
+    }
+
+    function renderSummary() {
+      const validLines = state.lines.filter((line) => line.sku.trim() && line.name.trim() && Number(line.planQty) > 0);
+      const totalQty = validLines.reduce((sum, line) => sum + Number(line.planQty || 0), 0);
+      const cards = [
+        { label: "当前明细行数", value: String(state.lines.length), desc: "可继续新增或删除明细行" },
+        { label: "有效 SKU 种数", value: String(validLines.length), desc: "仅统计填写完整且数量大于 0 的明细" },
+        { label: "调拨总数量", value: String(totalQty), desc: "由所有有效明细行计划数量汇总" },
+        { label: "提交后默认已收数量", value: "0", desc: "后续在收货页按批次累计回写" }
+      ];
+
+      document.getElementById("summaryRow").innerHTML = cards.map((card) => `
+        <article class="summary-box">
+          <span>${card.label}</span>
+          <strong>${card.value}</strong>
+          <em>${card.desc}</em>
+        </article>
+      `).join("");
+    }
+
+    function renderHeaderErrors() {
+      const mappings = [
+        ["fromWarehouse", "fieldFromWarehouse", "errorFromWarehouse"],
+        ["toWarehouse", "fieldToWarehouse", "errorToWarehouse"],
+        ["expectedDate", "fieldExpectedDate", "errorExpectedDate"],
+        ["createdBy", "fieldCreatedBy", "errorCreatedBy"],
+        ["creatorTeam", "fieldCreatorTeam", "errorCreatorTeam"],
+        ["remark", "fieldRemark", "errorRemark"]
+      ];
+
+      mappings.forEach(([key, fieldId, errorId]) => {
+        const field = document.getElementById(fieldId);
+        const error = document.getElementById(errorId);
+        const message = state.errors.header[key] || "";
+        field.classList.toggle("has-error", Boolean(message));
+        error.textContent = message;
+      });
+    }
+
+    function renderLines() {
+      const lineBody = document.getElementById("lineBody");
+      lineBody.innerHTML = state.lines.map((line) => {
+        const lineErrors = state.errors.lines[line.id] || {};
+        return `
+          <tr>
+            <td>
+              <input class="line-input ${lineErrors.sku ? "is-error" : ""}" data-line-id="${line.id}" data-line-key="sku" type="text" value="${line.sku}" placeholder="请输入 SKU">
+              <div class="error-text">${lineErrors.sku || ""}</div>
+            </td>
+            <td>
+              <input class="line-input ${lineErrors.name ? "is-error" : ""}" data-line-id="${line.id}" data-line-key="name" type="text" value="${line.name}" placeholder="请输入商品名称">
+              <div class="error-text">${lineErrors.name || ""}</div>
+            </td>
+            <td class="number">
+              <input class="line-input ${lineErrors.planQty ? "is-error" : ""}" data-line-id="${line.id}" data-line-key="planQty" type="number" min="1" value="${line.planQty || ""}" placeholder="数量">
+              <div class="error-text">${lineErrors.planQty || ""}</div>
+            </td>
+            <td>
+              <button class="link-danger" type="button" data-remove-line="${line.id}" ${state.lines.length <= 1 ? "disabled" : ""}>删除</button>
+            </td>
+          </tr>
+        `;
+      }).join("");
+
+      lineBody.querySelectorAll("[data-line-key]").forEach((input) => {
+        input.addEventListener("input", () => {
+          const line = state.lines.find((item) => item.id === input.dataset.lineId);
+          if (!line) return;
+          if (input.dataset.lineKey === "planQty") {
+            line.planQty = Number(input.value || 0);
+          } else {
+            line[input.dataset.lineKey] = input.value;
+          }
+          renderSummary();
+        });
+      });
+
+      lineBody.querySelectorAll("[data-remove-line]").forEach((button) => {
+        button.addEventListener("click", () => {
+          if (state.lines.length <= 1) return;
+          state.lines = state.lines.filter((line) => line.id !== button.dataset.removeLine);
+          renderLines();
+          renderSummary();
+        });
+      });
+    }
+
+    function renderHeader() {
+      document.getElementById("fromWarehouse").value = state.header.fromWarehouse;
+      document.getElementById("toWarehouse").value = state.header.toWarehouse;
+      document.getElementById("expectedDate").value = state.header.expectedDate;
+      document.getElementById("createdBy").value = state.header.createdBy;
+      document.getElementById("creatorTeam").value = state.header.creatorTeam;
+      document.getElementById("remark").value = state.header.remark;
+      renderHeaderErrors();
+    }
+
+    function validate() {
+      clearErrors();
+
+      if (!state.header.fromWarehouse) setFieldError("fromWarehouse", "请选择调出仓");
+      if (!state.header.toWarehouse) setFieldError("toWarehouse", "请选择调入仓");
+      if (state.header.fromWarehouse && state.header.toWarehouse && state.header.fromWarehouse === state.header.toWarehouse) {
+        setFieldError("toWarehouse", "调入仓不能与调出仓相同");
+      }
+      if (!state.header.expectedDate) setFieldError("expectedDate", "请选择预计到货日");
+      if (!state.header.createdBy.trim()) setFieldError("createdBy", "请输入创建人");
+      if (!state.header.creatorTeam.trim()) setFieldError("creatorTeam", "请输入创建团队");
+
+      let validLineCount = 0;
+      state.lines.forEach((line) => {
+        const lineErrors = {};
+        if (!line.sku.trim()) lineErrors.sku = "请输入 SKU";
+        if (!line.name.trim()) lineErrors.name = "请输入商品名称";
+        if (!line.planQty || Number(line.planQty) <= 0) lineErrors.planQty = "请输入大于 0 的数量";
+        if (Object.keys(lineErrors).length) {
+          state.errors.lines[line.id] = lineErrors;
+        } else {
+          validLineCount += 1;
+        }
+      });
+
+      renderHeaderErrors();
+      renderLines();
+
+      return !Object.keys(state.errors.header).length && validLineCount > 0;
+    }
+
+    function handleSubmit(submitForReview) {
+      state.header.fromWarehouse = document.getElementById("fromWarehouse").value;
+      state.header.toWarehouse = document.getElementById("toWarehouse").value;
+      state.header.expectedDate = document.getElementById("expectedDate").value;
+      state.header.createdBy = document.getElementById("createdBy").value;
+      state.header.creatorTeam = document.getElementById("creatorTeam").value;
+      state.header.remark = document.getElementById("remark").value;
+
+      if (!validate()) {
+        showMessage("请先补充基础信息和有效明细后再提交。", "warning");
+        return;
+      }
+
+      const order = window.TransferOrderStore.createOrder({
+        fromWarehouse: state.header.fromWarehouse,
+        toWarehouse: state.header.toWarehouse,
+        expectedArrivalDate: state.header.expectedDate,
+        createdBy: state.header.createdBy.trim(),
+        creatorTeam: state.header.creatorTeam.trim(),
+        remark: state.header.remark.trim(),
+        lines: state.lines,
+        submitForReview
+      });
+
+      navigateToShellView("transferOrder", {
+        tab: order.documentStatus,
+        message: submitForReview
+          ? `调拨单 ${order.transferNo} 已创建并提交审核。`
+          : `调拨单 ${order.transferNo} 已创建为待处理。`
+      });
+    }
+
+    function initWarehouseOptions() {
+      const fromWarehouse = document.getElementById("fromWarehouse");
+      const toWarehouse = document.getElementById("toWarehouse");
+      const options = ['<option value="">请选择仓库</option>']
+        .concat(warehouseOptions.map((warehouse) => `<option value="${warehouse}">${warehouse}</option>`))
+        .join("");
+      fromWarehouse.innerHTML = options;
+      toWarehouse.innerHTML = options;
+    }
+
+    function init() {
+      initWarehouseOptions();
+      renderHeader();
+      renderLines();
+      renderSummary();
+
+      document.getElementById("backButton").addEventListener("click", () => {
+        navigateToShellView("transferOrder");
+      });
+      document.getElementById("cancelButton").addEventListener("click", () => {
+        navigateToShellView("transferOrder");
+      });
+      document.getElementById("addLineButton").addEventListener("click", () => {
+        state.lines.push(createLineItem());
+        renderLines();
+        renderSummary();
+      });
+      document.getElementById("savePendingButton").addEventListener("click", () => {
+        handleSubmit(false);
+      });
+      document.getElementById("submitReviewButton").addEventListener("click", () => {
+        handleSubmit(true);
+      });
+    }
+
+    window.PageConfigHelper.init({
+      pageKey: "transfer-order-create",
+      buttonContainerSelector: "#pageHeaderActions",
+      title: "字段配置",
+      subtitle: "修改页头、字段标签、按钮和表头文案后，页面会立即展示新的配置结果。",
+      sections: [
+        {
+          title: "页面头部",
+          description: "维护返回按钮、页面标题和说明文案。",
+          fields: [
+            { key: "backButton", label: "返回按钮", selector: "#backButton" },
+            { key: "pageTitle", label: "页面标题", selector: "#pageTitle" },
+            { key: "pageSubtitle", label: "页面说明", selector: "#pageSubtitle" }
+          ]
+        },
+        {
+          title: "基础信息区",
+          description: "维护基础信息区标题与字段标签。",
+          fields: [
+            { key: "sectionBasicTitle", label: "区块标题", selector: "#sectionBasicTitle" },
+            { key: "sectionBasicDesc", label: "区块说明", selector: "#sectionBasicDesc" },
+            { key: "labelFromWarehouse", label: "调出仓", selector: "#labelFromWarehouse", property: "html" },
+            { key: "labelToWarehouse", label: "调入仓", selector: "#labelToWarehouse", property: "html" },
+            { key: "labelExpectedDate", label: "预计到货日", selector: "#labelExpectedDate", property: "html" },
+            { key: "labelCreatedBy", label: "创建人", selector: "#labelCreatedBy", property: "html" },
+            { key: "labelCreatorTeam", label: "创建团队", selector: "#labelCreatorTeam", property: "html" },
+            { key: "labelRemark", label: "业务备注", selector: "#labelRemark" }
+          ]
+        },
+        {
+          title: "明细与操作",
+          description: "维护明细区、底部提示和提交按钮文案。",
+          fields: [
+            { key: "sectionLineTitle", label: "明细区标题", selector: "#sectionLineTitle" },
+            { key: "sectionLineDesc", label: "明细区说明", selector: "#sectionLineDesc" },
+            { key: "addLineButton", label: "新增明细按钮", selector: "#addLineButton" },
+            { key: "lineHeadSku", label: "表头：SKU", selector: "#lineHeadSku" },
+            { key: "lineHeadProductName", label: "表头：商品名称", selector: "#lineHeadProductName" },
+            { key: "lineHeadPlanQty", label: "表头：计划调拨数量", selector: "#lineHeadPlanQty" },
+            { key: "lineHeadActions", label: "表头：操作", selector: "#lineHeadActions" },
+            { key: "stickyTitle", label: "底部提示标题", selector: "#stickyTitle" },
+            { key: "stickyNote", label: "底部提示说明", selector: "#stickyNote" },
+            { key: "cancelButton", label: "取消按钮", selector: "#cancelButton" },
+            { key: "savePendingButton", label: "保存待处理按钮", selector: "#savePendingButton" },
+            { key: "submitReviewButton", label: "提交审核按钮", selector: "#submitReviewButton" }
+          ]
+        }
+      ]
+    });
+
+    init();
+  </script>
+</body>
+</html>

@@ -1,0 +1,1885 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>新增采购计划单 Demo</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%230EA5E9'/%3E%3Cpath d='M18 16h28v8H18zm0 14h20v6H18zm0 12h28v6H18z' fill='white'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../../../assets/styles/ui-foundation.css">
+  <style>
+    :root {
+      --page-bg: #f5f7fb;
+      --card-radius: 16px;
+      --card-shadow: 0 8px 28px rgba(15, 23, 42, 0.05);
+      --danger-soft: rgba(239, 68, 68, 0.12);
+      --danger-ring: rgba(239, 68, 68, 0.16);
+      --success-soft: rgba(16, 185, 129, 0.12);
+      --warning-soft: rgba(245, 158, 11, 0.12);
+      --line-table-min-width: 1080px;
+      --line-shell-height: 500px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at top right, rgba(14, 165, 233, 0.08), transparent 18%),
+        var(--page-bg);
+      color: var(--text-primary);
+      font-family: var(--font-family-base);
+    }
+
+    button,
+    input,
+    select,
+    textarea {
+      font: inherit;
+    }
+
+    .page {
+      padding: 20px 20px 110px;
+    }
+
+    .page-header,
+    .header-main,
+    .header-meta,
+    .card-head,
+    .field-row,
+    .sticky-actions,
+    .sticky-actions-right,
+    .summary-grid {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .page-header {
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+
+    body.is-embedded .page {
+      padding-top: 16px;
+    }
+
+    .back-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      height: 36px;
+      padding: 0 14px;
+      border: 1px solid rgba(148, 163, 184, 0.24);
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.82);
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: 160ms ease;
+    }
+
+    .back-link:hover {
+      color: var(--text-primary);
+      border-color: rgba(14, 165, 233, 0.28);
+      box-shadow: 0 6px 20px rgba(14, 165, 233, 0.1);
+    }
+
+    .header-main {
+      justify-content: space-between;
+      width: 100%;
+      align-items: flex-start;
+    }
+
+    .header-copy {
+      display: grid;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .header-copy h1 {
+      margin: 0;
+      font-size: 28px;
+      line-height: 1.18;
+      letter-spacing: -0.02em;
+    }
+
+    .header-copy p {
+      margin: 0;
+      color: var(--text-secondary);
+      font-size: var(--font-size-13);
+    }
+
+    .header-meta {
+      justify-content: flex-end;
+    }
+
+    .status-block {
+      display: grid;
+      gap: 6px;
+      min-width: 132px;
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.9);
+      border: 1px solid rgba(226, 232, 240, 0.88);
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.04);
+    }
+
+    .status-label {
+      color: var(--text-secondary);
+      font-size: 12px;
+      font-weight: var(--font-weight-medium);
+    }
+
+    .message-box {
+      display: none;
+      margin-bottom: 12px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid rgba(16, 185, 129, 0.18);
+      background: rgba(236, 253, 245, 0.96);
+      color: #0f766e;
+      font-size: var(--font-size-13);
+      line-height: 1.5;
+    }
+
+    .message-box.is-visible {
+      display: block;
+    }
+
+    .message-box.is-warning {
+      border-color: rgba(245, 158, 11, 0.22);
+      background: rgba(255, 251, 235, 0.96);
+      color: #9a6700;
+    }
+
+    .card {
+      margin-bottom: 12px;
+      background: rgba(255, 255, 255, 0.96);
+      border: 1px solid rgba(226, 232, 240, 0.9);
+      border-radius: var(--card-radius);
+      box-shadow: var(--card-shadow);
+    }
+
+    .card-head {
+      justify-content: space-between;
+      padding: 16px 18px 0;
+    }
+
+    .card-head h2 {
+      margin: 0;
+      font-size: 17px;
+      line-height: 1.2;
+    }
+
+    .card-desc {
+      color: var(--text-secondary);
+      font-size: var(--font-size-12);
+    }
+
+    .card-body {
+      padding: 16px 18px 18px;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 16px 14px;
+    }
+
+    .field {
+      display: grid;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .field.is-span-2 {
+      grid-column: span 2;
+    }
+
+    .field.is-span-4 {
+      grid-column: 1 / -1;
+    }
+
+    .field label,
+    .field-legend {
+      color: var(--text-secondary);
+      font-size: var(--font-size-12);
+      font-weight: var(--font-weight-medium);
+    }
+
+    .required {
+      color: var(--danger);
+    }
+
+    .readonly-field,
+    .helper-box {
+      display: flex;
+      align-items: center;
+      min-height: 36px;
+      padding: 0 12px;
+      border-radius: 10px;
+      border: 1px dashed rgba(148, 163, 184, 0.36);
+      background: rgba(248, 250, 252, 0.9);
+      color: var(--text-secondary);
+      font-size: var(--font-size-13);
+    }
+
+    .helper-box {
+      min-height: 64px;
+      align-items: flex-start;
+      padding: 12px;
+      line-height: 1.6;
+    }
+
+    .textarea {
+      min-height: 96px;
+      padding: 10px 12px;
+      resize: vertical;
+    }
+
+    .field-hint,
+    .error-text,
+    .cell-error {
+      font-size: 12px;
+      line-height: 1.4;
+    }
+
+    .field-hint {
+      color: var(--text-secondary);
+    }
+
+    .error-text,
+    .cell-error {
+      color: var(--danger);
+    }
+
+    .error-text[hidden],
+    .cell-error:empty {
+      display: none;
+    }
+
+    .field.has-error .ds-input,
+    .field.has-error .textarea,
+    .line-table .ds-input.is-error,
+    .line-table .table-input.is-error {
+      border-color: var(--danger);
+      box-shadow: 0 0 0 3px var(--danger-ring);
+    }
+
+    .field.has-error .ds-select-trigger,
+    .ds-select.is-error .ds-select-trigger {
+      border-color: var(--danger);
+      box-shadow: 0 0 0 3px var(--danger-ring);
+    }
+
+    .switch-row {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      min-height: 36px;
+      padding: 0 12px;
+      border-radius: 10px;
+      border: 1px solid rgba(203, 213, 225, 0.9);
+      background: rgba(255, 255, 255, 0.92);
+    }
+
+    .toggle {
+      position: relative;
+      width: 42px;
+      height: 24px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.6);
+      cursor: pointer;
+      transition: 160ms ease;
+    }
+
+    .toggle::after {
+      content: "";
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: white;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.18);
+      transition: 160ms ease;
+    }
+
+    .toggle.is-on {
+      background: rgba(14, 165, 233, 0.36);
+    }
+
+    .toggle.is-on::after {
+      left: 20px;
+      background: var(--primary);
+    }
+
+    .line-shell {
+      display: flex;
+      flex-direction: column;
+      height: var(--line-shell-height);
+      overflow: hidden;
+      border-radius: 14px;
+      border: 1px solid rgba(226, 232, 240, 0.86);
+      background: rgba(248, 250, 252, 0.72);
+    }
+
+    .line-table-scroll {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow: auto;
+      overscroll-behavior: contain;
+      scrollbar-gutter: stable;
+    }
+
+    .line-table {
+      width: 100%;
+      min-width: var(--line-table-min-width);
+      border-collapse: separate;
+      border-spacing: 0;
+    }
+
+    .line-table thead th {
+      position: sticky;
+      top: 0;
+      z-index: 1;
+      padding: 12px 10px;
+      background: rgba(248, 250, 252, 0.96);
+      border-bottom: 1px solid rgba(226, 232, 240, 0.92);
+      color: var(--text-secondary);
+      font-size: 12px;
+      font-weight: var(--font-weight-semibold);
+      text-align: left;
+      white-space: nowrap;
+    }
+
+    .line-table tbody td {
+      padding: 10px;
+      border-bottom: 1px solid rgba(226, 232, 240, 0.88);
+      vertical-align: top;
+      background: rgba(255, 255, 255, 0.96);
+    }
+
+    .line-table tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    .line-summary-scroll {
+      flex: 0 0 auto;
+      overflow-x: auto;
+      overflow-y: hidden;
+      border-top: 1px solid rgba(203, 213, 225, 0.96);
+      background: rgba(241, 245, 249, 0.98);
+      scrollbar-width: none;
+    }
+
+    .line-summary-scroll::-webkit-scrollbar {
+      display: none;
+    }
+
+    .line-summary-bar {
+      display: grid;
+      grid-template-columns: 220px 150px 110px 220px 130px 150px 150px 220px 90px;
+      min-width: var(--line-table-min-width);
+      background: rgba(241, 245, 249, 0.98);
+      box-shadow: 0 -10px 24px rgba(15, 23, 42, 0.08);
+    }
+
+    .line-summary-cell {
+      min-width: 0;
+      padding: 10px;
+      background: rgba(241, 245, 249, 0.98);
+      display: flex;
+      align-items: center;
+    }
+
+    .line-summary-cell.is-span-4 {
+      grid-column: span 4;
+    }
+
+    .line-summary-cell.is-span-2 {
+      grid-column: span 2;
+    }
+
+    .line-summary-cell.is-number {
+      justify-content: flex-end;
+      text-align: right;
+    }
+
+    .line-summary-bar .line-summary-cell:first-child {
+      border-bottom-left-radius: 14px;
+    }
+
+    .line-summary-bar .line-summary-cell:last-child {
+      border-bottom-right-radius: 14px;
+    }
+
+    .line-summary-stack,
+    .line-summary-metric {
+      display: grid;
+      gap: 4px;
+      min-width: 0;
+    }
+
+    .line-summary-metric {
+      justify-items: flex-end;
+    }
+
+    .line-summary-title,
+    .line-summary-label {
+      color: var(--text-secondary);
+      font-size: 11px;
+      font-weight: var(--font-weight-semibold);
+      letter-spacing: 0.02em;
+    }
+
+    .line-summary-meta,
+    .line-summary-note {
+      color: var(--text-secondary);
+      font-size: var(--font-size-12);
+      line-height: 1.4;
+    }
+
+    .line-summary-note {
+      text-align: right;
+    }
+
+    .line-summary-value {
+      color: var(--text-primary);
+      font-size: var(--font-size-13);
+      font-weight: var(--font-weight-semibold);
+      line-height: 1.4;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .line-summary-value.number {
+      font-size: 15px;
+    }
+
+    .line-table .table-input,
+    .line-table .ds-input,
+    .line-table .ds-select-trigger {
+      width: 100%;
+      min-width: 0;
+      height: 34px;
+      border-radius: 8px;
+      font-size: var(--font-size-13);
+    }
+
+    .line-table .table-input,
+    .line-table .ds-input {
+      padding: 0 10px;
+      border: 1px solid var(--border-default);
+      outline: none;
+      background: var(--bg-container);
+      color: var(--text-primary);
+      transition: 160ms ease;
+    }
+
+    .line-table textarea.table-input {
+      min-height: 72px;
+      padding: 10px;
+      resize: vertical;
+    }
+
+    .line-table .number-cell,
+    .number {
+      text-align: right;
+    }
+
+    .muted-cell {
+      display: flex;
+      align-items: center;
+      min-height: 34px;
+      padding: 0 10px;
+      border-radius: 8px;
+      background: rgba(248, 250, 252, 0.96);
+      color: var(--text-secondary);
+      font-size: var(--font-size-13);
+      justify-content: flex-end;
+    }
+
+    .line-actions {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 34px;
+    }
+
+    .summary-grid {
+      align-items: stretch;
+      gap: 12px;
+    }
+
+    .summary-card {
+      flex: 1 1 0;
+      min-width: 160px;
+      padding: 14px;
+      border-radius: 14px;
+      border: 1px solid rgba(226, 232, 240, 0.92);
+      background: rgba(248, 250, 252, 0.9);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7);
+    }
+
+    .summary-label {
+      color: var(--text-secondary);
+      font-size: 12px;
+    }
+
+    .summary-value {
+      margin-top: 8px;
+      font-size: 20px;
+      font-weight: var(--font-weight-semibold);
+      letter-spacing: -0.01em;
+    }
+
+    .summary-note {
+      margin-top: 6px;
+      color: var(--text-secondary);
+      font-size: 12px;
+      line-height: 1.5;
+    }
+
+    .sticky-footer {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 30;
+      padding: 14px 20px 16px;
+      background: linear-gradient(180deg, rgba(245, 247, 251, 0.1), rgba(245, 247, 251, 0.88) 28%, rgba(245, 247, 251, 0.96));
+      backdrop-filter: blur(10px);
+    }
+
+    .sticky-actions {
+      justify-content: space-between;
+      padding: 12px 16px;
+      border: 1px solid rgba(203, 213, 225, 0.9);
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.96);
+      box-shadow: 0 14px 32px rgba(15, 23, 42, 0.08);
+    }
+
+    .sticky-status {
+      color: var(--text-secondary);
+      font-size: var(--font-size-13);
+    }
+
+    .sticky-status strong {
+      color: var(--text-primary);
+    }
+
+    @media (max-width: 1200px) {
+      .form-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .header-main {
+        flex-direction: column;
+        align-items: stretch;
+      }
+
+      .header-meta {
+        justify-content: flex-start;
+      }
+    }
+
+    @media (max-width: 760px) {
+      :root {
+        --line-shell-height: 300px;
+      }
+
+      .page {
+        padding: 16px 16px 112px;
+      }
+
+      .form-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .field.is-span-2,
+      .field.is-span-4 {
+        grid-column: auto;
+      }
+
+      .sticky-footer {
+        padding: 12px 16px 14px;
+      }
+
+      .sticky-actions {
+        align-items: stretch;
+      }
+
+      .sticky-actions-right,
+      .sticky-actions {
+        flex-direction: column;
+      }
+
+      .sticky-actions-right .ds-button-secondary,
+      .sticky-actions-right .ds-button-primary {
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <section class="page-header">
+      <button class="back-link" id="backToList" type="button">← 返回采购计划单列表</button>
+      <div class="header-main">
+        <div class="header-copy">
+          <h1 id="pageTitle">新增采购计划单</h1>
+          <p id="pageSubtitle">填写基础信息、收货仓与商品明细后提交审核，收货仓统一挂在单头，供应商按明细行管理。</p>
+        </div>
+        <div class="header-meta">
+          <button class="ds-button-secondary" id="openLabelConfig" type="button">字段配置</button>
+        </div>
+      </div>
+    </section>
+
+    <div class="message-box" id="formFeedback" role="status" aria-live="polite"></div>
+
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <h2 id="sectionBasicInfoTitle">基础信息</h2>
+          <div class="card-desc" id="sectionBasicInfoDesc">先确定业务类型、组织、采购员、收货仓和预计到货日，再补充外部单号与备注信息。</div>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="form-grid">
+          <div class="field" data-field-container="bizType">
+            <label for="bizType"><span class="required">*</span> <span id="labelBizType">业务类型</span></label>
+            <div class="ds-select" data-custom-select>
+              <select class="ds-select-native" id="bizType" data-empty-mode="placeholder">
+                <option value="">请选择业务类型</option>
+                <option value="普通采购">普通采购</option>
+                <option value="门店直送">门店直送</option>
+                <option value="常温采购">常温采购</option>
+                <option value="寄售采购">寄售采购</option>
+              </select>
+              <button class="ds-select-trigger" type="button" aria-haspopup="listbox" aria-expanded="false">
+                <span class="ds-select-value is-placeholder">请选择业务类型</span>
+                <span class="ds-select-caret" aria-hidden="true"></span>
+              </button>
+              <div class="ds-select-menu" role="listbox"></div>
+            </div>
+            <div class="error-text" id="error-bizType" hidden></div>
+          </div>
+
+          <div class="field" data-field-container="org">
+            <label for="org"><span class="required">*</span> <span id="labelOrg">采购组织</span></label>
+            <div class="ds-select" data-custom-select>
+              <select class="ds-select-native" id="org" data-empty-mode="placeholder">
+                <option value="">请选择采购组织</option>
+                <option value="华东采购中心">华东采购中心</option>
+                <option value="全国采购中心">全国采购中心</option>
+                <option value="华南采购中心">华南采购中心</option>
+                <option value="华中采购中心">华中采购中心</option>
+                <option value="西南采购中心">西南采购中心</option>
+              </select>
+              <button class="ds-select-trigger" type="button" aria-haspopup="listbox" aria-expanded="false">
+                <span class="ds-select-value is-placeholder">请选择采购组织</span>
+                <span class="ds-select-caret" aria-hidden="true"></span>
+              </button>
+              <div class="ds-select-menu" role="listbox"></div>
+            </div>
+            <div class="error-text" id="error-org" hidden></div>
+          </div>
+
+          <div class="field" data-field-container="buyer">
+            <label for="buyer"><span class="required">*</span> <span id="labelBuyer">采购员</span></label>
+            <input class="ds-input" id="buyer" type="text" placeholder="请输入采购员姓名">
+            <div class="error-text" id="error-buyer" hidden></div>
+          </div>
+
+          <div class="field" data-field-container="eta">
+            <label for="eta"><span class="required">*</span> <span id="labelEta">预计到货日期</span></label>
+            <input class="ds-input" id="eta" type="date">
+            <div class="error-text" id="error-eta" hidden></div>
+          </div>
+
+          <div class="field" data-field-container="warehouse">
+            <label for="warehouse"><span class="required">*</span> <span id="labelWarehouse">收货仓库</span></label>
+            <div class="ds-select" data-custom-select>
+              <select class="ds-select-native" id="warehouse" data-empty-mode="placeholder">
+                <option value="">请选择收货仓库</option>
+                <option value="上海生鲜仓">上海生鲜仓</option>
+                <option value="北京中转仓">北京中转仓</option>
+                <option value="广州常温仓">广州常温仓</option>
+                <option value="武汉常温仓">武汉常温仓</option>
+                <option value="杭州冷链仓">杭州冷链仓</option>
+                <option value="成都冷链仓">成都冷链仓</option>
+                <option value="深圳设备仓">深圳设备仓</option>
+              </select>
+              <button class="ds-select-trigger" type="button" aria-haspopup="listbox" aria-expanded="false">
+                <span class="ds-select-value is-placeholder">请选择收货仓库</span>
+                <span class="ds-select-caret" aria-hidden="true"></span>
+              </button>
+              <div class="ds-select-menu" role="listbox"></div>
+            </div>
+            <div class="error-text" id="error-warehouse" hidden></div>
+          </div>
+
+          <div class="field" data-field-container="urgent">
+            <label class="field-legend" id="labelUrgent">是否紧急</label>
+            <div class="switch-row">
+              <div class="toggle" id="urgentToggle"></div>
+              <span id="urgentLabel">普通优先级</span>
+            </div>
+          </div>
+
+          <div class="field" data-field-container="externalNo">
+            <label for="externalNo" id="labelExternalNo">外部单号</label>
+            <input class="ds-input" id="externalNo" type="text" placeholder="请输入外部单号">
+          </div>
+
+          <div class="field" data-field-container="source">
+            <label id="labelSource">来源渠道</label>
+            <div class="readonly-field">ERP 手工创建</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <h2 id="sectionLineTitle">商品明细</h2>
+          <div class="card-desc" id="sectionLineDesc">提交审核前至少需要 1 条有效明细；每条明细都必须指定商品、供应商和计划数量。</div>
+        </div>
+        <button class="ds-button-secondary" id="addLineItem" type="button">新增一行</button>
+      </div>
+      <div class="card-body">
+        <div class="line-shell">
+          <div class="line-table-scroll" id="lineTableScroll">
+            <table class="line-table">
+              <thead>
+                <tr>
+                  <th style="width:220px;" id="lineHeadSkuName">SKU / 商品名称</th>
+                  <th style="width:150px;" id="lineHeadSpec">规格</th>
+                  <th style="width:110px;" id="lineHeadUnit">单位</th>
+                  <th style="width:220px;" id="lineHeadSupplier">供应商</th>
+                  <th style="width:130px;" class="number" id="lineHeadQty">计划数量</th>
+                  <th style="width:150px;" class="number" id="lineHeadPrice">采购单价</th>
+                  <th style="width:150px;" class="number" id="lineHeadSubtotal">小计</th>
+                  <th style="width:220px;" id="lineHeadNote">行备注</th>
+                  <th style="width:90px;" id="lineHeadActions">操作</th>
+                </tr>
+              </thead>
+              <tbody id="lineItemsBody"></tbody>
+            </table>
+          </div>
+          <div class="line-summary-scroll" id="lineSummaryScroll" aria-hidden="true">
+            <div class="line-summary-bar">
+              <div class="line-summary-cell is-span-4">
+                <div class="line-summary-stack">
+                  <div class="line-summary-title" id="lineFooterTitle">明细汇总</div>
+                  <div class="line-summary-meta" id="lineFooterMeta">SKU 0 个 · 供应商 0 家</div>
+                </div>
+              </div>
+              <div class="line-summary-cell is-number">
+                <div class="line-summary-metric">
+                  <div class="line-summary-label" id="lineFooterQtyLabel">总数量</div>
+                  <div class="line-summary-value number" id="lineFooterQtyTotal">0</div>
+                </div>
+              </div>
+              <div class="line-summary-cell is-number">
+                <div class="line-summary-metric">
+                  <div class="line-summary-label" id="lineFooterPriceLabel">采购单价</div>
+                  <div class="line-summary-note" id="lineFooterPriceNote">按行填写</div>
+                </div>
+              </div>
+              <div class="line-summary-cell is-number">
+                <div class="line-summary-metric">
+                  <div class="line-summary-label" id="lineFooterAmountLabel">金额合计</div>
+                  <div class="line-summary-value number" id="lineFooterAmountTotal">0.00</div>
+                </div>
+              </div>
+              <div class="line-summary-cell is-span-2">
+                <div class="line-summary-stack">
+                  <div class="line-summary-title" id="lineFooterSupplierTitle">供应商汇总</div>
+                  <div class="line-summary-value" id="lineFooterSupplierSummary">未选择供应商</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <h2 id="sectionSummaryTitle">汇总与备注</h2>
+          <div class="card-desc" id="sectionSummaryDesc">金额合计按“计划数量 × 采购单价”自动汇总，未填写单价时按 0 处理。</div>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="summary-grid">
+          <div class="summary-card">
+            <div class="summary-label" id="summaryLabelSupplier">供应商汇总</div>
+            <div class="summary-value" id="supplierSummaryDisplay">--</div>
+            <div class="summary-note" id="supplierSummaryNote">明细行未选择供应商</div>
+          </div>
+          <div class="summary-card">
+            <div class="summary-label" id="summaryLabelSkuCount">SKU 数</div>
+            <div class="summary-value" id="skuCountDisplay">0</div>
+            <div class="summary-note">按已填写商品名称的有效明细统计</div>
+          </div>
+          <div class="summary-card">
+            <div class="summary-label" id="summaryLabelQtyTotal">总数量</div>
+            <div class="summary-value" id="qtyTotalDisplay">0</div>
+            <div class="summary-note">仅统计已填写数量的明细行</div>
+          </div>
+          <div class="summary-card">
+            <div class="summary-label" id="summaryLabelAmountTotal">金额合计</div>
+            <div class="summary-value" id="amountTotalDisplay">0.00</div>
+            <div class="summary-note">未填写单价的明细按 0 元处理</div>
+          </div>
+        </div>
+
+        <div class="form-grid" style="margin-top:16px;">
+          <div class="field is-span-4" data-field-container="note">
+            <label for="note" id="labelNote">整单备注</label>
+            <textarea class="ds-input textarea" id="note" placeholder="例如：本单优先保障门店活动补货，需在 ETA 前完成审核。"></textarea>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="sticky-footer">
+    <div class="sticky-actions">
+      <div class="sticky-status" id="dirtyStatus">当前为新建态，尚未保存采购计划单。</div>
+      <div class="sticky-actions-right">
+        <button class="ds-button-secondary" id="cancelForm" type="button">取消</button>
+        <button class="ds-button-secondary" id="saveDraft" type="button">保存草稿</button>
+        <button class="ds-button-primary" id="submitForm" type="button">提交审核</button>
+      </div>
+    </div>
+  </footer>
+
+  <script src="../../../assets/scripts/list-page-config-runtime.js"></script>
+  <script src="../../../assets/scripts/page-config-helper.js"></script>
+  <script src="../../../assets/scripts/page-feedback-helper.js"></script>
+  <script>
+    const pendingRowsStorageKey = "purchase-plan-created-items-v1";
+    const uiStateStorageKey = "purchase-plan-ui-state-v1";
+    const sequenceStorageKey = "purchase-plan-sequence-v1";
+    const pageConfigStorageKey = "purchase-plan-create-page-config-v1";
+    const currentUser = "张敏";
+    const defaultLabels = {
+      backToList: "← 返回采购计划单列表",
+      openLabelConfig: "字段配置",
+      pageTitle: "新增采购计划单",
+      pageSubtitle: "填写基础信息、收货仓与商品明细后提交审核，收货仓统一挂在单头，供应商按明细行管理。",
+      sectionBasicInfoTitle: "基础信息",
+      sectionBasicInfoDesc: "先确定业务类型、组织、采购员、收货仓和预计到货日，再补充外部单号与备注信息。",
+      labelSource: "来源渠道",
+      labelBizType: "业务类型",
+      labelOrg: "采购组织",
+      labelBuyer: "采购员",
+      labelEta: "预计到货日期",
+      labelWarehouse: "收货仓库",
+      labelUrgent: "是否紧急",
+      labelExternalNo: "外部单号",
+      urgentStateNormal: "普通优先级",
+      urgentStateUrgent: "紧急优先级",
+      sectionLineTitle: "商品明细",
+      sectionLineDesc: "提交审核前至少需要 1 条有效明细；每条明细都必须指定商品、供应商和计划数量。",
+      actionAddLine: "新增一行",
+      lineHeadSkuName: "SKU / 商品名称",
+      lineHeadSpec: "规格",
+      lineHeadUnit: "单位",
+      lineHeadSupplier: "供应商",
+      lineHeadQty: "计划数量",
+      lineHeadPrice: "采购单价",
+      lineHeadSubtotal: "小计",
+      lineHeadNote: "行备注",
+      lineHeadActions: "操作",
+      lineFooterTitle: "明细汇总",
+      lineFooterQtyLabel: "总数量",
+      lineFooterPriceLabel: "采购单价",
+      lineFooterPriceNote: "按行填写",
+      lineFooterAmountLabel: "金额合计",
+      lineFooterSupplierTitle: "供应商汇总",
+      sectionSummaryTitle: "汇总与备注",
+      sectionSummaryDesc: "金额合计按“计划数量 × 采购单价”自动汇总，未填写单价时按 0 处理。",
+      summaryLabelSupplier: "供应商汇总",
+      summaryLabelSkuCount: "SKU 数",
+      summaryLabelQtyTotal: "总数量",
+      summaryLabelAmountTotal: "金额合计",
+      labelNote: "整单备注",
+      actionCancel: "取消",
+      actionSaveDraft: "保存草稿",
+      actionSubmit: "提交审核",
+      lineActionDelete: "删除",
+      lineActionClear: "清空"
+    };
+    const labelConfigSections = [
+      {
+        id: "page-header",
+        title: "页面头部",
+        description: "返回按钮、页面标题和操作按钮",
+        collapsible: false,
+        fields: [
+          { key: "backToList", label: "返回按钮文案" },
+          { key: "openLabelConfig", label: "字段配置按钮" },
+          { key: "pageTitle", label: "页面标题" },
+          { key: "pageSubtitle", label: "页面说明" }
+        ]
+      },
+      {
+        id: "basic-info",
+        title: "基础信息区",
+        description: "基础字段、仓库字段和紧急态文案",
+        fields: [
+          { key: "sectionBasicInfoTitle", label: "区块标题" },
+          { key: "sectionBasicInfoDesc", label: "区块说明" },
+          { key: "labelSource", label: "字段：来源渠道" },
+          { key: "labelBizType", label: "字段：业务类型" },
+          { key: "labelOrg", label: "字段：采购组织" },
+          { key: "labelBuyer", label: "字段：采购员" },
+          { key: "labelEta", label: "字段：预计到货日期" },
+          { key: "labelWarehouse", label: "字段：收货仓库" },
+          { key: "labelUrgent", label: "字段：是否紧急" },
+          { key: "labelExternalNo", label: "字段：外部单号" },
+          { key: "urgentStateNormal", label: "紧急态：普通文案" },
+          { key: "urgentStateUrgent", label: "紧急态：紧急文案" }
+        ]
+      },
+      {
+        id: "line-items",
+        title: "商品明细区",
+        description: "明细区标题、表头和底部汇总条文案",
+        fields: [
+          { key: "sectionLineTitle", label: "区块标题" },
+          { key: "sectionLineDesc", label: "区块说明" },
+          { key: "actionAddLine", label: "按钮：新增一行" },
+          { key: "lineHeadSkuName", label: "表头：SKU / 商品名称" },
+          { key: "lineHeadSpec", label: "表头：规格" },
+          { key: "lineHeadUnit", label: "表头：单位" },
+          { key: "lineHeadSupplier", label: "表头：供应商" },
+          { key: "lineHeadQty", label: "表头：计划数量" },
+          { key: "lineHeadPrice", label: "表头：采购单价" },
+          { key: "lineHeadSubtotal", label: "表头：小计" },
+          { key: "lineHeadNote", label: "表头：行备注" },
+          { key: "lineHeadActions", label: "表头：操作" },
+          { key: "lineFooterTitle", label: "底部汇总：标题" },
+          { key: "lineFooterQtyLabel", label: "底部汇总：总数量" },
+          { key: "lineFooterPriceLabel", label: "底部汇总：采购单价" },
+          { key: "lineFooterPriceNote", label: "底部汇总：采购单价说明" },
+          { key: "lineFooterAmountLabel", label: "底部汇总：金额合计" },
+          { key: "lineFooterSupplierTitle", label: "底部汇总：供应商汇总" },
+          { key: "lineActionDelete", label: "行操作：删除" },
+          { key: "lineActionClear", label: "行操作：清空" }
+        ]
+      },
+      {
+        id: "summary-actions",
+        title: "汇总与操作",
+        description: "汇总卡片、备注字段与底部按钮",
+        fields: [
+          { key: "sectionSummaryTitle", label: "区块标题" },
+          { key: "sectionSummaryDesc", label: "区块说明" },
+          { key: "summaryLabelSupplier", label: "卡片：供应商汇总" },
+          { key: "summaryLabelSkuCount", label: "卡片：SKU 数" },
+          { key: "summaryLabelQtyTotal", label: "卡片：总数量" },
+          { key: "summaryLabelAmountTotal", label: "卡片：金额合计" },
+          { key: "labelNote", label: "字段：整单备注" },
+          { key: "actionCancel", label: "底部按钮：取消" },
+          { key: "actionSaveDraft", label: "底部按钮：保存草稿" },
+          { key: "actionSubmit", label: "底部按钮：提交审核" }
+        ]
+      }
+    ];
+
+    const state = {
+      header: {
+        planNo: "",
+        documentStatus: "",
+        approvalStatus: "UNSUBMITTED",
+        bizType: "",
+        org: "",
+        buyer: currentUser,
+        eta: "",
+        urgent: false,
+        source: "ERP 手工创建",
+        externalNo: "",
+        warehouse: "",
+        note: ""
+      },
+      createdAt: "",
+      lineItems: [],
+      errors: {
+        header: {},
+        lines: {}
+      },
+      labels: { ...defaultLabels },
+      lastSavedSnapshot: "",
+      skipLeavePrompt: false
+    };
+
+    const supplierOptions = [
+      "华东生鲜原料供应商有限公司",
+      "华北包装耗材供应商",
+      "广州调味品供应商集团",
+      "华中调味料供应商",
+      "苏州包装辅料有限公司",
+      "上海冷链原料服务商",
+      "成都冻品供应商",
+      "北京饮品物料服务商",
+      "天津门店陈列供应商",
+      "深圳设备备件供应商"
+    ];
+
+    const els = {
+      backToList: document.getElementById("backToList"),
+      openLabelConfig: document.getElementById("openLabelConfig"),
+      cancelForm: document.getElementById("cancelForm"),
+      saveDraft: document.getElementById("saveDraft"),
+      submitForm: document.getElementById("submitForm"),
+      addLineItem: document.getElementById("addLineItem"),
+      formFeedback: document.getElementById("formFeedback"),
+      dirtyStatus: document.getElementById("dirtyStatus"),
+      bizType: document.getElementById("bizType"),
+      org: document.getElementById("org"),
+      buyer: document.getElementById("buyer"),
+      eta: document.getElementById("eta"),
+      urgentToggle: document.getElementById("urgentToggle"),
+      urgentLabel: document.getElementById("urgentLabel"),
+      externalNo: document.getElementById("externalNo"),
+      warehouse: document.getElementById("warehouse"),
+      note: document.getElementById("note"),
+      lineTableScroll: document.getElementById("lineTableScroll"),
+      lineSummaryScroll: document.getElementById("lineSummaryScroll"),
+      lineItemsBody: document.getElementById("lineItemsBody"),
+      supplierSummaryDisplay: document.getElementById("supplierSummaryDisplay"),
+      supplierSummaryNote: document.getElementById("supplierSummaryNote"),
+      skuCountDisplay: document.getElementById("skuCountDisplay"),
+      qtyTotalDisplay: document.getElementById("qtyTotalDisplay"),
+      amountTotalDisplay: document.getElementById("amountTotalDisplay"),
+      lineFooterMeta: document.getElementById("lineFooterMeta"),
+      lineFooterQtyTotal: document.getElementById("lineFooterQtyTotal"),
+      lineFooterAmountTotal: document.getElementById("lineFooterAmountTotal"),
+      lineFooterSupplierSummary: document.getElementById("lineFooterSupplierSummary")
+    };
+
+    const formFeedbackController = window.PageFeedbackHelper.init({
+      element: els.formFeedback,
+      autoHideDuration: 4200
+    });
+
+    function loadJson(storageKey) {
+      try {
+        const raw = window.localStorage.getItem(storageKey);
+        return raw ? JSON.parse(raw) : null;
+      } catch (error) {
+        return null;
+      }
+    }
+
+    function saveJson(storageKey, data) {
+      window.localStorage.setItem(storageKey, JSON.stringify(data));
+    }
+
+    function setTextById(id, value) {
+      const element = document.getElementById(id);
+      if (element) {
+        element.textContent = value;
+      }
+    }
+
+    function normalizeLabelConfig(source) {
+      if (!source || typeof source !== "object" || Array.isArray(source)) {
+        return { ...defaultLabels };
+      }
+      return {
+        ...defaultLabels,
+        ...source
+      };
+    }
+
+    function loadLabelConfig() {
+      const savedConfig = window.ListPageConfigRuntime.loadJson(pageConfigStorageKey);
+      if (!savedConfig) return;
+      const source = savedConfig && typeof savedConfig === "object" && !Array.isArray(savedConfig)
+        ? (savedConfig.labels && typeof savedConfig.labels === "object" ? savedConfig.labels : savedConfig)
+        : null;
+      if (!source) return;
+      state.labels = normalizeLabelConfig(source);
+    }
+
+    function persistLabelConfig() {
+      window.ListPageConfigRuntime.saveJson(pageConfigStorageKey, {
+        labels: state.labels
+      });
+    }
+
+    function getUrgentDisplayText() {
+      return state.header.urgent ? state.labels.urgentStateUrgent : state.labels.urgentStateNormal;
+    }
+
+    function renderLabels() {
+      document.title = `${state.labels.pageTitle} Demo`;
+
+      setTextById("backToList", state.labels.backToList);
+      setTextById("openLabelConfig", state.labels.openLabelConfig);
+      setTextById("pageTitle", state.labels.pageTitle);
+      setTextById("pageSubtitle", state.labels.pageSubtitle);
+      setTextById("sectionBasicInfoTitle", state.labels.sectionBasicInfoTitle);
+      setTextById("sectionBasicInfoDesc", state.labels.sectionBasicInfoDesc);
+      setTextById("labelSource", state.labels.labelSource);
+      setTextById("labelBizType", state.labels.labelBizType);
+      setTextById("labelOrg", state.labels.labelOrg);
+      setTextById("labelBuyer", state.labels.labelBuyer);
+      setTextById("labelEta", state.labels.labelEta);
+      setTextById("labelWarehouse", state.labels.labelWarehouse);
+      setTextById("labelUrgent", state.labels.labelUrgent);
+      setTextById("labelExternalNo", state.labels.labelExternalNo);
+      setTextById("sectionLineTitle", state.labels.sectionLineTitle);
+      setTextById("sectionLineDesc", state.labels.sectionLineDesc);
+      setTextById("addLineItem", state.labels.actionAddLine);
+      setTextById("lineHeadSkuName", state.labels.lineHeadSkuName);
+      setTextById("lineHeadSpec", state.labels.lineHeadSpec);
+      setTextById("lineHeadUnit", state.labels.lineHeadUnit);
+      setTextById("lineHeadSupplier", state.labels.lineHeadSupplier);
+      setTextById("lineHeadQty", state.labels.lineHeadQty);
+      setTextById("lineHeadPrice", state.labels.lineHeadPrice);
+      setTextById("lineHeadSubtotal", state.labels.lineHeadSubtotal);
+      setTextById("lineHeadNote", state.labels.lineHeadNote);
+      setTextById("lineHeadActions", state.labels.lineHeadActions);
+      setTextById("lineFooterTitle", state.labels.lineFooterTitle);
+      setTextById("lineFooterQtyLabel", state.labels.lineFooterQtyLabel);
+      setTextById("lineFooterPriceLabel", state.labels.lineFooterPriceLabel);
+      setTextById("lineFooterPriceNote", state.labels.lineFooterPriceNote);
+      setTextById("lineFooterAmountLabel", state.labels.lineFooterAmountLabel);
+      setTextById("lineFooterSupplierTitle", state.labels.lineFooterSupplierTitle);
+      setTextById("sectionSummaryTitle", state.labels.sectionSummaryTitle);
+      setTextById("sectionSummaryDesc", state.labels.sectionSummaryDesc);
+      setTextById("summaryLabelSupplier", state.labels.summaryLabelSupplier);
+      setTextById("summaryLabelSkuCount", state.labels.summaryLabelSkuCount);
+      setTextById("summaryLabelQtyTotal", state.labels.summaryLabelQtyTotal);
+      setTextById("summaryLabelAmountTotal", state.labels.summaryLabelAmountTotal);
+      setTextById("labelNote", state.labels.labelNote);
+      setTextById("cancelForm", state.labels.actionCancel);
+      setTextById("saveDraft", state.labels.actionSaveDraft);
+      setTextById("submitForm", state.labels.actionSubmit);
+      els.urgentLabel.textContent = getUrgentDisplayText();
+    }
+
+    function applyLabelConfig(nextLabels, options = {}) {
+      state.labels = normalizeLabelConfig(nextLabels);
+      renderLabels();
+      renderHeader();
+      renderLineItems();
+      renderSummary();
+      renderDirtyStatus();
+
+      if (options.persist !== false) {
+        persistLabelConfig();
+      }
+    }
+
+    function createLineItem() {
+      return {
+        id: `line-${Date.now()}-${Math.random().toString(16).slice(2, 8)}`,
+        skuName: "",
+        spec: "",
+        unit: "",
+        supplier: "",
+        qty: "",
+        price: "",
+        note: ""
+      };
+    }
+
+    function computeSummary() {
+      const supplierNames = [];
+      const seenSuppliers = new Set();
+      let skuCount = 0;
+      let qtyTotal = 0;
+      let amountTotal = 0;
+
+      state.lineItems.forEach((line) => {
+        if (line.skuName.trim()) {
+          skuCount += 1;
+        }
+
+        const qty = Number(line.qty || 0);
+        const price = Number(line.price || 0);
+        qtyTotal += qty;
+        amountTotal += qty * price;
+
+        const supplier = line.supplier.trim();
+        if (supplier && !seenSuppliers.has(supplier)) {
+          seenSuppliers.add(supplier);
+          supplierNames.push(supplier);
+        }
+      });
+
+      return {
+        supplierNames,
+        supplierCount: supplierNames.length,
+        supplierSummary: supplierNames.length > 1 ? `多供应商（${supplierNames.length}家）` : (supplierNames[0] || "--"),
+        skuCount,
+        qtyTotal,
+        amountTotal
+      };
+    }
+
+    function getLineSubtotal(line) {
+      return Number(line.qty || 0) * Number(line.price || 0);
+    }
+
+    function showFeedback(message, tone = "success") {
+      formFeedbackController.show(message, tone);
+    }
+
+    function setFieldError(fieldKey, message) {
+      state.errors.header[fieldKey] = message;
+    }
+
+    function clearFieldError(fieldKey) {
+      delete state.errors.header[fieldKey];
+      renderHeaderErrors();
+    }
+
+    function clearLineFieldError(lineId, fieldKey) {
+      if (!state.errors.lines[lineId]) return;
+      delete state.errors.lines[lineId][fieldKey];
+      if (!Object.keys(state.errors.lines[lineId]).length) {
+        delete state.errors.lines[lineId];
+      }
+      renderLineItems();
+    }
+
+    function renderHeaderErrors() {
+      ["bizType", "org", "buyer", "eta", "warehouse"].forEach((fieldKey) => {
+        const container = document.querySelector(`[data-field-container="${fieldKey}"]`);
+        const error = document.getElementById(`error-${fieldKey}`);
+        const message = state.errors.header[fieldKey];
+
+        if (container) {
+          container.classList.toggle("has-error", Boolean(message));
+        }
+        if (error) {
+          error.hidden = !message;
+          error.textContent = message || "";
+        }
+      });
+    }
+
+    function renderHeader() {
+      els.bizType.value = state.header.bizType;
+      els.org.value = state.header.org;
+      els.buyer.value = state.header.buyer;
+      els.eta.value = state.header.eta;
+      els.externalNo.value = state.header.externalNo;
+      els.warehouse.value = state.header.warehouse;
+      els.note.value = state.header.note;
+
+      els.urgentToggle.classList.toggle("is-on", state.header.urgent);
+      els.urgentLabel.textContent = getUrgentDisplayText();
+
+      renderHeaderErrors();
+      renderCustomSelect(els.bizType);
+      renderCustomSelect(els.org);
+      renderCustomSelect(els.warehouse);
+    }
+
+    function renderSummary() {
+      const summary = computeSummary();
+      const formattedQtyTotal = summary.qtyTotal.toLocaleString("zh-CN");
+      const formattedAmountTotal = summary.amountTotal.toLocaleString("zh-CN", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      });
+
+      els.supplierSummaryDisplay.textContent = summary.supplierSummary;
+      els.supplierSummaryNote.textContent = summary.supplierCount
+        ? summary.supplierNames.join("、")
+        : "明细行未选择供应商";
+      els.skuCountDisplay.textContent = String(summary.skuCount);
+      els.qtyTotalDisplay.textContent = formattedQtyTotal;
+      els.amountTotalDisplay.textContent = formattedAmountTotal;
+      els.lineFooterMeta.textContent = `SKU ${summary.skuCount} 个 · 供应商 ${summary.supplierCount} 家`;
+      els.lineFooterQtyTotal.textContent = formattedQtyTotal;
+      els.lineFooterAmountTotal.textContent = formattedAmountTotal;
+      els.lineFooterSupplierSummary.textContent = summary.supplierCount
+        ? summary.supplierSummary
+        : "未选择供应商";
+    }
+
+    function renderDirtyStatus() {
+      if (!state.header.planNo) {
+        els.dirtyStatus.innerHTML = "当前为新建态，尚未保存采购计划单。";
+        return;
+      }
+
+      const changed = hasUnsavedChanges();
+      if (changed) {
+        els.dirtyStatus.innerHTML = `采购计划单 <strong>${state.header.planNo}</strong> 有未保存修改。`;
+        return;
+      }
+
+      if (state.header.approvalStatus === "PENDING_APPROVAL") {
+        els.dirtyStatus.innerHTML = `采购计划单 <strong>${state.header.planNo}</strong> 已提交审核。`;
+        return;
+      }
+
+      els.dirtyStatus.innerHTML = `采购计划单 <strong>${state.header.planNo}</strong> 已保存为草稿。`;
+    }
+
+    function renderLineItems() {
+      els.lineItemsBody.innerHTML = state.lineItems.map((line, index) => {
+        const lineErrors = state.errors.lines[line.id] || {};
+        return `
+          <tr data-line-id="${line.id}">
+            <td>
+              <input class="table-input ${lineErrors.skuName ? "is-error" : ""}" type="text" data-line-field="skuName" placeholder="请输入 SKU / 商品名称" value="${escapeHtml(line.skuName)}">
+              <div class="cell-error">${escapeHtml(lineErrors.skuName || "")}</div>
+            </td>
+            <td>
+              <input class="table-input" type="text" data-line-field="spec" placeholder="例如：500g/袋" value="${escapeHtml(line.spec)}">
+              <div class="cell-error"></div>
+            </td>
+            <td>
+              <input class="table-input" type="text" data-line-field="unit" placeholder="件 / 袋 / 箱" value="${escapeHtml(line.unit)}">
+              <div class="cell-error"></div>
+            </td>
+            <td>
+              <div class="ds-select ${lineErrors.supplier ? "is-error" : ""}" data-custom-select>
+                <select class="ds-select-native" data-line-field="supplier" data-empty-mode="placeholder">
+                  <option value="">请选择供应商</option>
+                  ${supplierOptions.map((supplier) => `
+                    <option value="${escapeHtml(supplier)}" ${line.supplier === supplier ? "selected" : ""}>${escapeHtml(supplier)}</option>
+                  `).join("")}
+                </select>
+                <button class="ds-select-trigger" type="button" aria-haspopup="listbox" aria-expanded="false">
+                  <span class="ds-select-value is-placeholder">${line.supplier || "请选择供应商"}</span>
+                  <span class="ds-select-caret" aria-hidden="true"></span>
+                </button>
+                <div class="ds-select-menu" role="listbox"></div>
+              </div>
+              <div class="cell-error">${escapeHtml(lineErrors.supplier || "")}</div>
+            </td>
+            <td>
+              <input class="table-input number-cell ${lineErrors.qty ? "is-error" : ""}" type="number" min="0" step="1" data-line-field="qty" placeholder="0" value="${escapeHtml(line.qty)}">
+              <div class="cell-error">${escapeHtml(lineErrors.qty || "")}</div>
+            </td>
+            <td>
+              <input class="table-input number-cell" type="number" min="0" step="0.01" data-line-field="price" placeholder="0.00" value="${escapeHtml(line.price)}">
+              <div class="cell-error"></div>
+            </td>
+            <td>
+              <div class="muted-cell">${getLineSubtotal(line).toLocaleString("zh-CN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
+              <div class="cell-error"></div>
+            </td>
+            <td>
+              <textarea class="table-input" data-line-field="note" placeholder="可填写行级备注">${escapeHtml(line.note)}</textarea>
+              <div class="cell-error"></div>
+            </td>
+            <td>
+              <div class="line-actions">
+                <button class="ds-button-secondary" type="button" data-remove-line="${line.id}">${state.lineItems.length === 1 ? state.labels.lineActionClear : state.labels.lineActionDelete}</button>
+              </div>
+              <div class="cell-error"></div>
+            </td>
+          </tr>
+        `;
+      }).join("");
+
+      initializeCustomSelects(els.lineItemsBody);
+
+      els.lineItemsBody.querySelectorAll("[data-line-field]").forEach((element) => {
+        const lineId = element.closest("[data-line-id]").dataset.lineId;
+        const fieldKey = element.dataset.lineField;
+        const eventName = element.tagName === "SELECT" ? "change" : "input";
+        element.addEventListener(eventName, () => {
+          const line = state.lineItems.find((item) => item.id === lineId);
+          if (!line) return;
+          line[fieldKey] = element.value;
+          if (state.errors.lines[lineId] && state.errors.lines[lineId][fieldKey]) {
+            delete state.errors.lines[lineId][fieldKey];
+            if (!Object.keys(state.errors.lines[lineId]).length) {
+              delete state.errors.lines[lineId];
+            }
+            const cell = element.closest("td");
+            const errorText = cell ? cell.querySelector(".cell-error") : null;
+            const selectRoot = element.closest(".ds-select");
+            if (errorText) {
+              errorText.textContent = "";
+            }
+            if (selectRoot) {
+              selectRoot.classList.remove("is-error");
+            } else {
+              element.classList.remove("is-error");
+            }
+          }
+          renderSummary();
+          renderDirtyStatus();
+        });
+      });
+
+      els.lineItemsBody.querySelectorAll("[data-remove-line]").forEach((button) => {
+        button.addEventListener("click", () => {
+          const lineId = button.dataset.removeLine;
+          if (state.lineItems.length === 1) {
+            state.lineItems = [createLineItem()];
+          } else {
+            state.lineItems = state.lineItems.filter((line) => line.id !== lineId);
+          }
+          delete state.errors.lines[lineId];
+          renderLineItems();
+          renderSummary();
+          renderDirtyStatus();
+        });
+      });
+    }
+
+    function bindLineSummaryScrollSync() {
+      let isSyncing = false;
+
+      function syncScroll(source, target) {
+        if (!source || !target) return;
+        if (isSyncing) return;
+        isSyncing = true;
+        target.scrollLeft = source.scrollLeft;
+        window.requestAnimationFrame(() => {
+          isSyncing = false;
+        });
+      }
+
+      els.lineTableScroll.addEventListener("scroll", () => {
+        syncScroll(els.lineTableScroll, els.lineSummaryScroll);
+      });
+
+      els.lineSummaryScroll.addEventListener("scroll", () => {
+        syncScroll(els.lineSummaryScroll, els.lineTableScroll);
+      });
+    }
+
+    function escapeHtml(value) {
+      return String(value || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function getAllSelectRoots() {
+      return [...document.querySelectorAll("[data-custom-select]")];
+    }
+
+    function setCustomSelectOpen(targetRoot, isOpen) {
+      getAllSelectRoots().forEach((root) => {
+        const shouldOpen = root === targetRoot ? isOpen : false;
+        root.classList.toggle("is-open", shouldOpen);
+        const trigger = root.querySelector(".ds-select-trigger");
+        if (trigger) {
+          trigger.setAttribute("aria-expanded", shouldOpen ? "true" : "false");
+        }
+      });
+    }
+
+    function renderCustomSelect(select) {
+      if (!select) return;
+      const root = select.closest("[data-custom-select]");
+      if (!root) return;
+      const triggerValue = root.querySelector(".ds-select-value");
+      const menu = root.querySelector(".ds-select-menu");
+      const selectedOption = select.options[select.selectedIndex] || select.options[0];
+      const placeholderText = select.options[0] ? select.options[0].textContent : "请选择";
+      const treatEmptyAsPlaceholder = select.dataset.emptyMode !== "option";
+
+      triggerValue.textContent = selectedOption ? selectedOption.textContent : placeholderText;
+      triggerValue.classList.toggle("is-placeholder", !select.value && treatEmptyAsPlaceholder);
+
+      menu.innerHTML = Array.from(select.options).map((option) => {
+        const isSelected = option.value === select.value || (!select.value && option.index === 0);
+        return `
+          <button class="ds-select-option ${isSelected ? "is-selected" : ""}" type="button" role="option" aria-selected="${isSelected ? "true" : "false"}" data-value="${escapeHtml(option.value)}">
+            <span class="ds-select-option-check" aria-hidden="true">✓</span>
+            <span>${escapeHtml(option.textContent)}</span>
+          </button>
+        `;
+      }).join("");
+
+      menu.querySelectorAll("[data-value]").forEach((item) => {
+        item.addEventListener("click", () => {
+          const nextValue = item.dataset.value;
+          if (select.value !== nextValue) {
+            select.value = nextValue;
+            select.dispatchEvent(new Event("change", { bubbles: true }));
+          }
+          renderCustomSelect(select);
+          setCustomSelectOpen(root, false);
+        });
+      });
+    }
+
+    function initializeCustomSelects(scope = document) {
+      scope.querySelectorAll("[data-custom-select]").forEach((root) => {
+        if (root.dataset.bound === "true") {
+          renderCustomSelect(root.querySelector(".ds-select-native"));
+          return;
+        }
+
+        const trigger = root.querySelector(".ds-select-trigger");
+        const select = root.querySelector(".ds-select-native");
+
+        root.dataset.bound = "true";
+        trigger.addEventListener("click", () => {
+          const willOpen = !root.classList.contains("is-open");
+          setCustomSelectOpen(root, willOpen);
+        });
+
+        trigger.addEventListener("keydown", (event) => {
+          if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            const willOpen = !root.classList.contains("is-open");
+            setCustomSelectOpen(root, willOpen);
+          }
+          if (event.key === "Escape") {
+            setCustomSelectOpen(root, false);
+          }
+        });
+
+        select.addEventListener("change", () => {
+          renderCustomSelect(select);
+        });
+
+        renderCustomSelect(select);
+      });
+    }
+
+    function buildComparableSnapshot() {
+      return JSON.stringify({
+        header: {
+          ...state.header
+        },
+        createdAt: state.createdAt,
+        lineItems: state.lineItems.map((line) => ({
+          skuName: line.skuName.trim(),
+          spec: line.spec.trim(),
+          unit: line.unit.trim(),
+          supplier: line.supplier.trim(),
+          qty: line.qty,
+          price: line.price,
+          note: line.note.trim()
+        }))
+      });
+    }
+
+    function hasUnsavedChanges() {
+      return buildComparableSnapshot() !== state.lastSavedSnapshot;
+    }
+
+    function buildRowPayload() {
+      const summary = computeSummary();
+      return {
+        no: state.header.planNo,
+        planNo: state.header.planNo,
+        bizType: state.header.bizType,
+        documentStatus: state.header.documentStatus,
+        approvalStatus: state.header.approvalStatus,
+        supplierSummary: summary.supplierSummary,
+        supplier: summary.supplierSummary,
+        supplierCount: summary.supplierCount,
+        supplierNames: summary.supplierNames,
+        org: state.header.org,
+        warehouse: state.header.warehouse,
+        amount: summary.amountTotal,
+        progress: "0% / 0%",
+        createdAt: state.createdAt,
+        buyer: state.header.buyer,
+        source: state.header.source,
+        eta: state.header.eta,
+        externalNo: state.header.externalNo,
+        urgent: state.header.urgent,
+        note: state.header.note,
+        lineItems: state.lineItems.map((line) => ({
+          skuName: line.skuName.trim(),
+          spec: line.spec.trim(),
+          unit: line.unit.trim(),
+          supplier: line.supplier.trim(),
+          qty: Number(line.qty || 0),
+          price: Number(line.price || 0),
+          note: line.note.trim()
+        }))
+      };
+    }
+
+    function upsertPendingRow() {
+      const existingRows = loadJson(pendingRowsStorageKey);
+      const nextRows = Array.isArray(existingRows) ? existingRows.filter((row) => row.no !== state.header.planNo) : [];
+      nextRows.unshift(buildRowPayload());
+      saveJson(pendingRowsStorageKey, nextRows);
+    }
+
+    function getNextSequence() {
+      const today = new Date();
+      const datePart = `${today.getFullYear()}${String(today.getMonth() + 1).padStart(2, "0")}${String(today.getDate()).padStart(2, "0")}`;
+      const stored = loadJson(sequenceStorageKey) || {};
+      const current = stored[datePart] || 0;
+      const next = current + 1;
+      stored[datePart] = next;
+      saveJson(sequenceStorageKey, stored);
+      return `PP${datePart}${String(next).padStart(3, "0")}`;
+    }
+
+    function getCurrentTimestamp() {
+      const now = new Date();
+      return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")} ${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}:${String(now.getSeconds()).padStart(2, "0")}`;
+    }
+
+    function ensurePlanNo() {
+      if (!state.header.planNo) {
+        state.header.planNo = getNextSequence();
+      }
+      if (!state.createdAt) {
+        state.createdAt = getCurrentTimestamp();
+      }
+    }
+
+    function validateBeforeSubmit() {
+      state.errors = {
+        header: {},
+        lines: {}
+      };
+
+      if (!state.header.bizType) setFieldError("bizType", "请选择业务类型");
+      if (!state.header.org) setFieldError("org", "请选择采购组织");
+      if (!state.header.buyer.trim()) setFieldError("buyer", "请输入采购员");
+      if (!state.header.eta) setFieldError("eta", "请选择预计到货日期");
+      if (!state.header.warehouse) setFieldError("warehouse", "请选择收货仓库");
+
+      let hasValidLine = false;
+      state.lineItems.forEach((line) => {
+        const lineErrors = {};
+        if (!line.skuName.trim()) {
+          lineErrors.skuName = "请输入 SKU / 商品名称";
+        }
+        if (!line.supplier.trim()) {
+          lineErrors.supplier = "请选择供应商";
+        }
+        if (!String(line.qty).trim() || Number(line.qty) <= 0) {
+          lineErrors.qty = "请输入大于 0 的计划数量";
+        }
+        if (!Object.keys(lineErrors).length) {
+          hasValidLine = true;
+        } else {
+          state.errors.lines[line.id] = lineErrors;
+        }
+      });
+
+      if (!hasValidLine) {
+        const firstLine = state.lineItems[0];
+        if (firstLine && !state.errors.lines[firstLine.id]) {
+          state.errors.lines[firstLine.id] = {
+            skuName: "至少需要 1 条有效明细"
+          };
+        }
+      }
+
+      renderHeaderErrors();
+      renderLineItems();
+      return !Object.keys(state.errors.header).length && !Object.keys(state.errors.lines).length && hasValidLine;
+    }
+
+    function navigateToList() {
+      const url = "../../../examples/system/erp-shell.html?view=purchasePlan";
+      try {
+        if (window.top && window.top !== window) {
+          window.top.location.href = url;
+          return;
+        }
+      } catch (error) {
+        // Ignore frame access failures in local preview.
+      }
+      window.location.href = url;
+    }
+
+    function confirmLeaveIfNeeded() {
+      if (state.skipLeavePrompt || !hasUnsavedChanges()) {
+        return true;
+      }
+      return window.confirm("当前采购计划单还有未保存修改，确定离开吗？");
+    }
+
+    function handleSaveDraft() {
+      state.errors = { header: {}, lines: {} };
+      renderHeaderErrors();
+      ensurePlanNo();
+      state.header.documentStatus = "DRAFT";
+      state.header.approvalStatus = "UNSUBMITTED";
+      upsertPendingRow();
+      state.lastSavedSnapshot = buildComparableSnapshot();
+      renderHeader();
+      renderLineItems();
+      renderSummary();
+      renderDirtyStatus();
+      showFeedback(`草稿已保存，采购计划单号 ${state.header.planNo} 已生成。`);
+    }
+
+    function handleSubmit() {
+      if (!validateBeforeSubmit()) {
+        renderSummary();
+        renderDirtyStatus();
+        showFeedback("请补充必填字段和有效明细后，再提交审核。", "warning");
+        return;
+      }
+
+      ensurePlanNo();
+      state.header.documentStatus = "PENDING";
+      state.header.approvalStatus = "PENDING_APPROVAL";
+      upsertPendingRow();
+      state.lastSavedSnapshot = buildComparableSnapshot();
+      saveJson(uiStateStorageKey, {
+        activeTab: "PENDING_APPROVAL",
+        message: `采购计划单 ${state.header.planNo} 已提交审核。`,
+        tone: "success"
+      });
+      state.skipLeavePrompt = true;
+      navigateToList();
+    }
+
+    function handleLeave() {
+      if (!confirmLeaveIfNeeded()) return;
+      state.skipLeavePrompt = true;
+      navigateToList();
+    }
+
+    function init() {
+      state.lineItems = [createLineItem()];
+      loadLabelConfig();
+      state.lastSavedSnapshot = buildComparableSnapshot();
+
+      initializeCustomSelects(document);
+      renderLabels();
+      renderHeader();
+      renderLineItems();
+      renderSummary();
+      renderDirtyStatus();
+      bindLineSummaryScrollSync();
+
+      window.PageConfigHelper.init({
+        pageKey: "purchase-plan-create-page-config-v1",
+        storageKey: pageConfigStorageKey,
+        buttonSelector: "#openLabelConfig",
+        title: "字段配置",
+        subtitle: "修改表单字段名称和区块文案后，页面会立即展示新的配置结果。",
+        sections: labelConfigSections,
+        buildDefaults: () => ({ ...defaultLabels }),
+        normalizeImport: (payload) => {
+          if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
+            return { ...defaultLabels };
+          }
+          const source = payload.labels && typeof payload.labels === "object" ? payload.labels : payload;
+          return normalizeLabelConfig(source);
+        },
+        persistValues: (values, helperContext) => {
+          helperContext.runtime.saveJson(helperContext.storageKey, {
+            labels: values
+          });
+        },
+        exportPayload: (values) => ({
+          labels: values
+        }),
+        exportFileName: "purchase-plan-create-field-config.json",
+        onApply: (values) => {
+          applyLabelConfig(values, { persist: false });
+        },
+        notify: showFeedback
+      });
+
+      els.bizType.addEventListener("change", () => {
+        state.header.bizType = els.bizType.value;
+        clearFieldError("bizType");
+        renderDirtyStatus();
+      });
+
+      els.org.addEventListener("change", () => {
+        state.header.org = els.org.value;
+        clearFieldError("org");
+        renderDirtyStatus();
+      });
+
+      els.warehouse.addEventListener("change", () => {
+        state.header.warehouse = els.warehouse.value;
+        clearFieldError("warehouse");
+        renderDirtyStatus();
+      });
+
+      els.buyer.addEventListener("input", () => {
+        state.header.buyer = els.buyer.value;
+        clearFieldError("buyer");
+        renderDirtyStatus();
+      });
+
+      els.eta.addEventListener("change", () => {
+        state.header.eta = els.eta.value;
+        clearFieldError("eta");
+        renderDirtyStatus();
+      });
+
+      els.externalNo.addEventListener("input", () => {
+        state.header.externalNo = els.externalNo.value;
+        renderDirtyStatus();
+      });
+
+      els.note.addEventListener("input", () => {
+        state.header.note = els.note.value;
+        renderDirtyStatus();
+      });
+
+      els.urgentToggle.addEventListener("click", () => {
+        state.header.urgent = !state.header.urgent;
+        els.urgentToggle.classList.toggle("is-on", state.header.urgent);
+        els.urgentLabel.textContent = getUrgentDisplayText();
+        renderDirtyStatus();
+      });
+
+      els.addLineItem.addEventListener("click", () => {
+        state.lineItems.push(createLineItem());
+        renderLineItems();
+        renderSummary();
+        renderDirtyStatus();
+      });
+
+      els.backToList.addEventListener("click", handleLeave);
+      els.cancelForm.addEventListener("click", handleLeave);
+      els.saveDraft.addEventListener("click", handleSaveDraft);
+      els.submitForm.addEventListener("click", handleSubmit);
+
+      document.addEventListener("click", (event) => {
+        if (!event.target.closest("[data-custom-select]")) {
+          setCustomSelectOpen(null, false);
+        }
+      });
+
+      window.addEventListener("beforeunload", (event) => {
+        if (state.skipLeavePrompt || !hasUnsavedChanges()) return;
+        event.preventDefault();
+        event.returnValue = "";
+      });
+    }
+
+    const query = new URLSearchParams(window.location.search);
+    if (query.get("embed") === "1") {
+      document.body.classList.add("is-embedded");
+    }
+
+    init();
+  </script>
+</body>
+</html>

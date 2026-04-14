@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ERP 公司管理重构演示 (Demo)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- 引入 React 和 ReactDOM -->
+  <script src="https://unpkg.com/react@18/umd/react.development.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js" crossorigin></script>
+  <!-- 引入 Babel 用于解析 JSX -->
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            primary: '#2563eb', // text-blue-600
+          }
+        }
+      }
+    }
+  </script>
+</head>
+<body class="bg-gray-100 min-h-screen text-gray-800">
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useMemo } = React;
+
+    // -----------------------
+    // mock 数据
+    // -----------------------
+    const mockCompanies = [
+      { id: '1', country: 'CN', name_cn: '深圳量子跃动科技有限公司', reg_num: '91440300MA1234567M', legal_rep: '张三', status: 10, teams: ['华南销售一队', '品牌部'] },
+      { id: '2', country: 'HK', name_cn: '量子跨境電商有限公司', name_en: 'Quantum Cross-Border E-Commerce Ltd', reg_num: 'CR-1029384', legal_rep: '李四', status: 10, teams: ['出海事业组'] },
+      { id: '3', country: 'US', name_en: 'Quantum Inc.', reg_num: 'EIN-8392019', company_type: 'LLC', agent: 'Delaware Agents LLC', status: 20, teams: ['北美渠道组'] },
+      { id: '4', country: 'GB', name_en: 'Quantum UK Partners', reg_num: 'GB-098765', company_type: 'Private Limited Company', agent: 'London Corporate Svc', status: 10, teams: ['欧洲运营部'] },
+    ];
+
+    const countries = [
+      { code: 'ALL', label: '全部' },
+      { code: 'CN', label: '中国大陆' },
+      { code: 'HK', label: '中国香港' },
+      { code: 'US', label: '美国' },
+      { code: 'GB', label: '英国' },
+    ];
+
+    // -----------------------
+    // UI Components
+    // -----------------------
+    
+    // Status Badge
+    const StatusBadge = ({ status }) => {
+      if (status === 10) return <span className="px-2 py-1 text-xs rounded-full bg-green-100 text-green-700 font-medium">正常</span>;
+      if (status === 20) return <span className="px-2 py-1 text-xs rounded-full bg-red-100 text-red-700 font-medium">证照异常</span>;
+      return <span className="px-2 py-1 text-xs rounded-full bg-gray-100 text-gray-700 font-medium">注销</span>;
+    };
+
+    function App() {
+      const [activeTab, setActiveTab] = useState('ALL');
+      const [searchTeam, setSearchTeam] = useState('');
+
+      // derived state
+      const filteredCompanies = useMemo(() => {
+        return mockCompanies.filter(comp => {
+          const matchCountry = activeTab === 'ALL' || comp.country === activeTab;
+          const matchTeam = !searchTeam || comp.teams.some(t => t.includes(searchTeam));
+          return matchCountry && matchTeam;
+        });
+      }, [activeTab, searchTeam]);
+
+      return (
+        <div className="max-w-6xl mx-auto py-8 px-4">
+          <div className="flex justify-between items-center mb-6">
+            <h1 className="text-2xl font-bold text-gray-900 border-l-4 border-blue-600 pl-3">《我的公司》主体管理</h1>
+            <button className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-md shadow-sm transition-colors font-medium">
+              + 新建登记主体
+            </button>
+          </div>
+
+          <div className="bg-white rounded-lg shadow-sm overflow-hidden border border-gray-200">
+            {/* Filter Bar */}
+            <div className="p-4 border-b border-gray-100 flex justify-between items-center bg-gray-50">
+              <div className="flex space-x-1">
+                {countries.map(c => (
+                  <button
+                    key={c.code}
+                    onClick={() => setActiveTab(c.code)}
+                    className={`px-4 py-2 rounded-md text-sm font-medium transition-colors ${
+                      activeTab === c.code 
+                        ? 'bg-white text-blue-600 shadow-sm border border-gray-200' 
+                        : 'text-gray-500 hover:text-gray-900 hover:bg-gray-100'
+                    }`}
+                  >
+                    {c.label}
+                  </button>
+                ))}
+              </div>
+
+              <div className="relative">
+                <input 
+                  type="text" 
+                  placeholder="搜索《使用团队》..." 
+                  value={searchTeam}
+                  onChange={(e) => setSearchTeam(e.target.value)}
+                  className="pl-9 pr-4 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent w-64"
+                />
+                <svg className="w-4 h-4 text-gray-400 absolute left-3 top-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                </svg>
+              </div>
+            </div>
+
+            {/* Data Table */}
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="bg-white border-b border-gray-200 text-gray-500 text-xs uppercase tracking-wider">
+                    <th className="p-4 font-medium">公司名称结构</th>
+                    <th className="p-4 font-medium">注册号码</th>
+                    <th className="p-4 font-medium">法人/代理商</th>
+                    <th className="p-4 font-medium">使用团队</th>
+                    <th className="p-4 font-medium text-center">状态</th>
+                    <th className="p-4 font-medium text-right">操作</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-gray-100">
+                  {filteredCompanies.length > 0 ? filteredCompanies.map(comp => (
+                    <tr key={comp.id} className="hover:bg-gray-50 transition-colors">
+                      <td className="p-4">
+                        <div className="flex items-center">
+                           <span className={`mr-2 inline-flex items-center justify-center h-6 w-8 rounded text-xs px-1 border font-semibold ${
+                             comp.country === 'CN' ? 'bg-red-50 text-red-600 border-red-200' :
+                             comp.country === 'US' ? 'bg-blue-50 text-blue-600 border-blue-200' :
+                             comp.country === 'HK' ? 'bg-purple-50 text-purple-600 border-purple-200' :
+                             'bg-gray-100 text-gray-600 border-gray-200'
+                           }`}>
+                             {comp.country}
+                           </span>
+                           <div>
+                             {comp.name_cn && <div className="font-semibold text-gray-900">{comp.name_cn}</div>}
+                             {comp.name_en && <div className="text-sm text-gray-500">{comp.name_en} {comp.company_type && <span className="text-xs text-blue-500 ml-1">({comp.company_type})</span>}</div>}
+                           </div>
+                        </div>
+                      </td>
+                      <td className="p-4 text-sm text-gray-600 font-mono">{comp.reg_num}</td>
+                      <td className="p-4 text-sm text-gray-600">
+                        {comp.country === 'CN' || comp.country === 'HK' ? comp.legal_rep : comp.agent}
+                      </td>
+                      <td className="p-4">
+                        <div className="flex flex-wrap gap-1">
+                          {comp.teams.map(t => (
+                            <span key={t} className="px-2 py-0.5 bg-gray-100 text-gray-600 text-xs rounded border border-gray-200">
+                              {t}
+                            </span>
+                          ))}
+                        </div>
+                      </td>
+                      <td className="p-4 text-center">
+                        <StatusBadge status={comp.status} />
+                      </td>
+                      <td className="p-4 text-right">
+                        <button className="text-blue-600 hover:text-blue-800 text-sm font-medium mr-3">详情/附件</button>
+                      </td>
+                    </tr>
+                  )) : (
+                    <tr>
+                      <td colSpan="6" className="p-8 text-center text-gray-400">
+                        未找到符合条件的公司数据
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+
+            <div className="p-4 border-t border-gray-100 bg-white text-xs text-gray-400 text-right">
+              共 {filteredCompanies.length} 条记录
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
+</body>
+</html>

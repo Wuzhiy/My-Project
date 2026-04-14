@@ -1,0 +1,1439 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>采购订单管理页 Demo</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%230EA5E9'/%3E%3Cpath d='M16 18h32v8H16zm4 14h24v6H20zm0 12h18v6H20z' fill='white'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../../../assets/styles/ui-foundation.css">
+  <style>
+    :root {
+      --shell-max-width: 1480px;
+      --hero-gradient: linear-gradient(135deg, rgba(14, 165, 233, 0.15), rgba(6, 182, 212, 0.08) 42%, rgba(255, 255, 255, 0.98) 100%);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at top left, rgba(14, 165, 233, 0.08), transparent 20%),
+        radial-gradient(circle at bottom right, rgba(6, 182, 212, 0.08), transparent 18%),
+        var(--bg-page);
+      color: var(--text-primary);
+      font-family: var(--font-family-base);
+    }
+
+    a {
+      color: inherit;
+    }
+
+    .page-shell {
+      width: min(calc(100% - 40px), var(--shell-max-width));
+      margin: 20px auto 40px;
+    }
+
+    .topbar,
+    .hero,
+    .panel,
+    .side-card,
+    .summary-card {
+      background: var(--bg-container);
+      border: 1px solid var(--border-default);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      padding: 14px 18px;
+      border-radius: 18px;
+      margin-bottom: 16px;
+    }
+
+    .topbar-left,
+    .topbar-right,
+    .chip-row,
+    .toolbar-row,
+    .meta-row,
+    .action-row,
+    .summary-row,
+    .button-row,
+    .risk-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .crumb {
+      color: var(--text-secondary);
+      font-size: var(--font-size-13);
+      text-decoration: none;
+    }
+
+    .crumb.current {
+      color: var(--text-primary);
+      font-weight: var(--font-weight-semibold);
+    }
+
+    .hero {
+      overflow: hidden;
+      position: relative;
+      padding: 26px 28px;
+      border-radius: 24px;
+      background: var(--hero-gradient);
+      margin-bottom: 16px;
+    }
+
+    .hero::after {
+      content: "";
+      position: absolute;
+      right: -40px;
+      top: -60px;
+      width: 180px;
+      height: 180px;
+      border-radius: 50%;
+      background: rgba(14, 165, 233, 0.12);
+      filter: blur(8px);
+    }
+
+    .hero-grid {
+      position: relative;
+      z-index: 1;
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(320px, 0.9fr);
+      gap: 20px;
+    }
+
+    .eyebrow,
+    .section-kicker,
+    .view-chip {
+      display: inline-flex;
+      align-items: center;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: var(--primary-subtle);
+      color: var(--primary-active);
+      font-size: var(--font-size-12);
+      font-weight: var(--font-weight-semibold);
+    }
+
+    .hero h1 {
+      margin: 12px 0 10px;
+      font-size: 32px;
+      line-height: 1.2;
+    }
+
+    .hero p,
+    .muted,
+    .field label,
+    .meta-label,
+    .help-text,
+    .timeline-time,
+    .empty-note,
+    .table-hint {
+      color: var(--text-secondary);
+    }
+
+    .hero p {
+      margin: 0 0 18px;
+      line-height: 1.75;
+      max-width: 860px;
+    }
+
+    .hero-panel {
+      padding: 18px;
+      border-radius: 20px;
+      background: rgba(255, 255, 255, 0.76);
+      border: 1px solid rgba(226, 232, 240, 0.88);
+      backdrop-filter: blur(10px);
+    }
+
+    .hero-panel h3,
+    .panel h3,
+    .side-card h3,
+    .side-card h4,
+    .summary-card strong {
+      margin: 0 0 8px;
+    }
+
+    .hero-list,
+    .fact-list,
+    .timeline,
+    .line-list,
+    .side-list {
+      display: grid;
+      gap: 10px;
+      margin: 14px 0 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .hero-list li,
+    .fact-item,
+    .timeline li,
+    .line-item,
+    .side-list li {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 12px;
+      border-radius: 14px;
+      background: rgba(248, 250, 252, 0.94);
+      border: 1px solid rgba(226, 232, 240, 0.92);
+      font-size: var(--font-size-13);
+    }
+
+    .summary-grid,
+    .filter-grid,
+    .detail-grid {
+      display: grid;
+      gap: 14px;
+    }
+
+    .summary-grid {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      margin-bottom: 16px;
+    }
+
+    .summary-card {
+      padding: 18px;
+      border-radius: 18px;
+      background: linear-gradient(180deg, rgba(248, 250, 252, 0.82), rgba(255, 255, 255, 1));
+    }
+
+    .summary-card .value {
+      margin-top: 8px;
+      font-size: 26px;
+      font-weight: var(--font-weight-semibold);
+    }
+
+    .summary-card .delta {
+      margin-top: 10px;
+      font-size: var(--font-size-12);
+    }
+
+    .delta.up {
+      color: var(--amber-700);
+    }
+
+    .delta.good {
+      color: var(--green-700);
+    }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 1.7fr) minmax(320px, 0.95fr);
+      gap: 16px;
+      align-items: start;
+    }
+
+    .panel,
+    .side-card {
+      border-radius: 20px;
+    }
+
+    .panel {
+      padding: 18px;
+    }
+
+    .panel-header,
+    .side-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+
+    .filter-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+
+    .section-title {
+      margin: 0;
+      font-size: 22px;
+    }
+
+    .filter-grid {
+      --filter-columns: 7;
+      --filter-columns-md: 4;
+      --filter-columns-sm: 1;
+      margin-bottom: 14px;
+    }
+
+    .field {
+      display: grid;
+      gap: 8px;
+    }
+
+    .field label {
+      font-size: var(--font-size-12);
+      font-weight: var(--font-weight-medium);
+    }
+
+    .ds-input,
+    .ds-select {
+      width: 100%;
+      height: var(--control-height-md);
+      padding: 0 var(--input-padding-x);
+      border: 1px solid var(--border-default);
+      border-radius: var(--radius-sm);
+      background: var(--bg-container);
+      color: var(--text-primary);
+      font-size: var(--font-size-14);
+      font-family: var(--font-family-base);
+      outline: none;
+    }
+
+    .ds-input:focus,
+    .ds-select:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px var(--focus-ring);
+    }
+
+    .chip-button {
+      border: 1px solid var(--border-default);
+      background: var(--bg-container);
+      color: var(--text-secondary);
+      border-radius: 999px;
+      padding: 8px 12px;
+      font-size: var(--font-size-13);
+      cursor: pointer;
+      transition: 160ms ease;
+    }
+
+    .chip-button.is-active {
+      border-color: rgba(14, 165, 233, 0.26);
+      background: var(--primary-subtle);
+      color: var(--primary-active);
+    }
+
+    .toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      padding: 14px;
+      border-radius: 16px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-default);
+      margin-bottom: 14px;
+    }
+
+    .toolbar-count {
+      font-size: var(--font-size-13);
+      color: var(--text-secondary);
+    }
+
+    .table-wrap {
+      overflow: hidden;
+      border-radius: 18px;
+      border: 1px solid var(--border-default);
+      background: var(--bg-container);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    thead {
+      background: rgba(248, 250, 252, 0.98);
+    }
+
+    th,
+    td {
+      padding: 0 var(--cell-padding-x);
+      height: 44px;
+      border-bottom: 1px solid rgba(226, 232, 240, 0.88);
+      font-size: var(--font-size-13);
+      text-align: left;
+      white-space: nowrap;
+    }
+
+    th {
+      height: var(--table-header-height);
+      color: var(--text-secondary);
+      font-weight: var(--font-weight-semibold);
+      font-size: var(--font-size-12);
+    }
+
+    td.number {
+      text-align: right;
+      font-family: var(--font-family-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .order-row {
+      cursor: pointer;
+      transition: 160ms ease;
+    }
+
+    .order-row:hover {
+      background: rgba(224, 242, 254, 0.34);
+    }
+
+    .order-row.is-selected {
+      background: rgba(14, 165, 233, 0.08);
+      box-shadow: inset 3px 0 0 var(--primary);
+    }
+
+    .table-link {
+      color: var(--primary-active);
+      text-decoration: none;
+      font-weight: var(--font-weight-semibold);
+    }
+
+    .cell-stack {
+      display: grid;
+      gap: 4px;
+    }
+
+    .subtle-note {
+      font-size: var(--font-size-12);
+      color: var(--text-secondary);
+    }
+
+    .cell-actions {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .text-action {
+      border: none;
+      background: transparent;
+      padding: 0;
+      color: var(--primary-active);
+      font-size: var(--font-size-13);
+      cursor: pointer;
+    }
+
+    .text-action.danger {
+      color: var(--red-700);
+    }
+
+    .footer-bar {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: center;
+      flex-wrap: wrap;
+      padding-top: 14px;
+    }
+
+    .pager {
+      display: inline-flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .page-chip {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
+      border: 1px solid var(--border-default);
+      background: var(--bg-container);
+      color: var(--text-secondary);
+      font-size: var(--font-size-12);
+    }
+
+    .page-chip.is-current {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: var(--text-on-primary);
+    }
+
+    .side-column {
+      display: grid;
+      gap: 16px;
+      position: sticky;
+      top: 20px;
+    }
+
+    .side-card {
+      padding: 18px;
+    }
+
+    .side-card.is-highlight {
+      background: linear-gradient(180deg, rgba(240, 249, 255, 0.92), rgba(255, 255, 255, 1));
+      border-color: rgba(186, 230, 253, 0.9);
+    }
+
+    .detail-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      margin-top: 14px;
+    }
+
+    .detail-item {
+      padding: 12px;
+      border-radius: 14px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-default);
+    }
+
+    .detail-item strong,
+    .line-title,
+    .timeline-title {
+      display: block;
+      margin-bottom: 6px;
+    }
+
+    .risk-box,
+    .tip-box {
+      padding: 14px;
+      border-radius: 16px;
+      border: 1px solid var(--border-default);
+      background: var(--bg-subtle);
+    }
+
+    .risk-box.warning {
+      background: var(--warning-subtle);
+      border-color: #fde68a;
+      color: var(--amber-700);
+    }
+
+    .risk-box.success {
+      background: var(--success-subtle);
+      border-color: #a7f3d0;
+      color: var(--green-700);
+    }
+
+    .timeline li {
+      align-items: flex-start;
+    }
+
+    .timeline-badge {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--primary);
+      flex: 0 0 auto;
+      margin-top: 6px;
+    }
+
+    .line-item {
+      align-items: flex-start;
+    }
+
+    .line-meta {
+      color: var(--text-secondary);
+      font-size: var(--font-size-12);
+      margin-top: 4px;
+    }
+
+    .ds-tag {
+      display: inline-flex;
+      align-items: center;
+      height: var(--tag-height);
+      padding: 0 var(--tag-padding-x);
+      border-radius: var(--radius-pill);
+      font-size: var(--font-size-12);
+      font-weight: var(--font-weight-medium);
+      border: 1px solid transparent;
+    }
+
+    .ds-tag.is-draft {
+      background: var(--bg-subtle);
+      color: var(--text-secondary);
+      border-color: var(--border-default);
+    }
+
+    .ds-tag.is-pending,
+    .ds-tag.is-pending-approval {
+      background: var(--primary-subtle);
+      color: var(--primary-active);
+      border-color: var(--blue-200);
+    }
+
+    .ds-tag.is-processing,
+    .ds-tag.is-syncing {
+      background: var(--info-subtle);
+      color: var(--cyan-700);
+      border-color: #a5f3fc;
+    }
+
+    .ds-tag.is-success,
+    .ds-tag.is-approved,
+    .ds-tag.is-completed,
+    .ds-tag.is-sync-success {
+      background: var(--success-subtle);
+      color: var(--green-700);
+      border-color: #a7f3d0;
+    }
+
+    .ds-tag.is-warning,
+    .ds-tag.is-partial-success {
+      background: var(--warning-subtle);
+      color: var(--amber-700);
+      border-color: #fde68a;
+    }
+
+    .ds-tag.is-danger,
+    .ds-tag.is-cancelled,
+    .ds-tag.is-rejected,
+    .ds-tag.is-sync-failed {
+      background: var(--danger-subtle);
+      color: var(--red-700);
+      border-color: #fecaca;
+    }
+
+    .ds-tag.is-closed {
+      background: var(--bg-subtle);
+      color: #475569;
+      border-color: var(--border-strong);
+    }
+
+    @media (max-width: 1320px) {
+      .summary-grid,
+      .workspace,
+      .hero-grid,
+      .detail-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .filter-grid {
+        --filter-columns-md: 4;
+      }
+
+      .side-column {
+        position: static;
+      }
+    }
+
+    @media (max-width: 880px) {
+      .page-shell {
+        width: min(calc(100% - 24px), var(--shell-max-width));
+      }
+
+      .hero,
+      .panel,
+      .side-card,
+      .summary-card {
+        border-radius: 18px;
+      }
+
+      .topbar,
+      .hero,
+      .panel,
+      .side-card {
+        padding: 16px;
+      }
+
+      .summary-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .topbar,
+      .toolbar,
+      .panel-header,
+      .side-header {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .summary-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .table-wrap {
+        overflow-x: auto;
+      }
+
+      table {
+        min-width: 1180px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="page-shell">
+    <header class="topbar">
+      <div class="topbar-left">
+        <a class="crumb" href="./design-system.html">Design System Preview</a>
+        <span class="crumb">/</span>
+        <span class="crumb">采购中心</span>
+        <span class="crumb">/</span>
+        <span class="crumb current">采购订单</span>
+      </div>
+      <div class="topbar-right">
+        <span class="view-chip">列表页 + 详情联动</span>
+        <span class="muted">最后刷新：2026-03-24 14:20</span>
+      </div>
+    </header>
+
+    <section class="hero">
+      <div class="hero-grid">
+        <div>
+          <span class="eyebrow" id="heroEyebrow">采购订单管理</span>
+          <h1 id="pageTitle">面向跨境 ERP 的采购工作台首页</h1>
+          <p id="pageIntro">基于当前 Design System 的列表页模式搭建，重点覆盖采购团队每天最常看的信息：待审核单、临期待货、收货进度、供应商协同和付款节奏。页面复用了统一的按钮层级、Tag 语义、筛选密度和表格结构，适合继续往 React 或正式业务系统落地。</p>
+          <div class="action-row" id="heroActionRow">
+            <button class="ds-button-primary" id="actionCreateOrder" type="button">新建采购单</button>
+            <button class="ds-button-secondary" id="actionExportOrders" type="button">导出采购清单</button>
+            <button class="ds-button-secondary" id="actionSupplierPerformance" type="button">查看供应商表现</button>
+          </div>
+        </div>
+
+        <div class="hero-panel">
+          <h3>这一页覆盖的核心任务</h3>
+          <ul class="hero-list">
+            <li><span>快速识别需优先处理的采购单</span><strong>临期待货 / 付款异常</strong></li>
+            <li><span>在列表中完成批量动作</span><strong>标记排款 / 催货 / 导出</strong></li>
+            <li><span>点击行直接联动详情</span><strong>减少采购与跟单来回跳页</strong></li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="summary-grid" id="summary-grid"></section>
+
+    <div class="workspace">
+      <main class="panel">
+        <div class="panel-header">
+          <div>
+            <span class="section-kicker" id="panelSectionKicker">采购列表</span>
+            <h2 class="section-title" id="panelTitle">采购订单全景看板</h2>
+            <p class="muted" id="panelSubtitle">按采购单号、供应商、仓库、单据状态和审核状态快速检索，并用快捷视图筛掉低优先级干扰。</p>
+          </div>
+          <div class="chip-row" id="segment-row"></div>
+        </div>
+
+        <div class="filter-header">
+          <span class="muted" id="filterSectionTitle">查询筛选区</span>
+          <button class="ds-button-secondary" id="toggleFilterCollapse" type="button" aria-expanded="false" hidden>展开更多筛选</button>
+        </div>
+        <div class="filter-grid ds-filter-grid" style="--filter-columns: 7; --filter-columns-md: 4; --filter-columns-sm: 1;">
+          <div class="field is-span-2" data-filter-field="keyword">
+            <label for="keyword-input" id="labelKeyword">关键词</label>
+            <input class="ds-input" id="keyword-input" type="text" placeholder="采购单号 / 供应商 / SKU / 负责人">
+          </div>
+          <div class="field" data-filter-field="supplier">
+            <label for="supplier-input" id="labelSupplier">供应商</label>
+            <input class="ds-input" id="supplier-input" type="text" placeholder="请输入供应商名称">
+          </div>
+          <div class="field" data-filter-field="warehouse">
+            <label for="warehouse-select" id="labelWarehouse">收货仓</label>
+            <select class="ds-select" id="warehouse-select"></select>
+          </div>
+          <div class="field" data-filter-field="documentStatus">
+            <label for="document-status-select" id="labelDocumentStatus">单据状态</label>
+            <select class="ds-select" id="document-status-select"></select>
+          </div>
+          <div class="field" data-filter-field="approvalStatus">
+            <label for="approval-status-select" id="labelApprovalStatus">审核状态</label>
+            <select class="ds-select" id="approval-status-select"></select>
+          </div>
+          <div class="field" data-filter-field="eta">
+            <label for="date-input" id="labelEta">期望到货日</label>
+            <input class="ds-input" id="date-input" type="date">
+          </div>
+        </div>
+
+        <div class="toolbar">
+          <div class="toolbar-row">
+            <button class="ds-button-primary" id="apply-filter" type="button">查询</button>
+            <button class="ds-button-secondary" id="reset-filter" type="button">重置</button>
+            <button class="ds-button-secondary" id="actionBatchPayment" type="button">批量标记排款</button>
+            <button class="ds-button-secondary" id="actionSupplierConfirm" type="button">催供应商确认</button>
+          </div>
+          <div class="toolbar-count" id="toolbar-count">共 0 条采购单</div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th id="tableHeadDocumentStatus">主状态</th>
+                <th id="tableHeadApprovalStatus">审核状态</th>
+                <th id="tableHeadOrderNo">采购单号</th>
+                <th id="tableHeadSupplier">供应商</th>
+                <th id="tableHeadWarehouse">收货仓</th>
+                <th id="tableHeadEta">期望到货</th>
+                <th class="number" id="tableHeadItemCount">SKU 数</th>
+                <th class="number" id="tableHeadAmount">总金额</th>
+                <th id="tableHeadPaymentTerm">付款条件</th>
+                <th id="tableHeadOwner">负责人</th>
+                <th id="tableHeadSync">同步</th>
+                <th id="tableHeadUpdatedAt">更新时间</th>
+                <th id="tableHeadActions">操作</th>
+              </tr>
+            </thead>
+            <tbody id="order-table-body"></tbody>
+          </table>
+        </div>
+
+        <div class="footer-bar">
+          <div class="table-hint">点击任一行，右侧会同步切换该采购单的详情、风险提示和时间线。</div>
+          <div class="pager">
+            <span class="page-chip">1</span>
+            <span class="page-chip is-current">2</span>
+            <span class="page-chip">3</span>
+            <span class="page-chip">4</span>
+          </div>
+        </div>
+      </main>
+
+      <aside class="side-column">
+        <section class="side-card is-highlight" id="detail-card"></section>
+        <section class="side-card">
+          <div class="side-header">
+            <div>
+              <span class="section-kicker">今日规则提醒</span>
+              <h3>采购团队动作边界</h3>
+            </div>
+          </div>
+          <ul class="side-list">
+            <li><span>待审核单</span><strong>禁止编辑核心金额</strong></li>
+            <li><span>部分收货单</span><strong>允许继续创建入库</strong></li>
+            <li><span>已取消 / 已关闭</span><strong>仅允许查看与导出</strong></li>
+            <li><span>同步失败</span><strong>必须保留“查看原因 / 重试”入口</strong></li>
+          </ul>
+        </section>
+      </aside>
+    </div>
+  </div>
+
+  <script src="../../../assets/scripts/list-page-config-runtime.js"></script>
+  <script src="../../../assets/scripts/page-config-helper.js"></script>
+  <script src="../../../assets/scripts/filter-layout-config-helper.js"></script>
+  <script src="../../../assets/scripts/filter-collapse-helper.js"></script>
+  <script>
+    const orders = [
+      {
+        id: "po-182",
+        poNo: "PO-20260324-00182",
+        supplier: "深圳华贸智选供应链",
+        warehouse: "达拉斯仓",
+        eta: "2026-03-27",
+        itemCount: 18,
+        amount: 128640.5,
+        paymentTerm: "月结 30 天",
+        owner: "Amber",
+        documentStatus: "PENDING",
+        documentLabel: "待处理",
+        approvalStatus: "PENDING_APPROVAL",
+        approvalLabel: "待审核",
+        syncStatus: "SYNCING",
+        syncLabel: "同步中",
+        updatedAt: "今天 14:12",
+        createdAt: "2026-03-24 09:20",
+        buyerOrg: "北美供应链一组",
+        receivingRate: 0,
+        note: "活动备货单，需在本周内全部发送供应商确认。",
+        riskTone: "warning",
+        riskTitle: "待审核且临近发货窗口",
+        riskText: "预计到货日距活动开始仅剩 3 天，建议今天内完成审核并同步给供应商。",
+        lines: [
+          { sku: "AUS-IPH-CASE-15", name: "iPhone 15 MagSafe 透明壳", qty: 1200, received: 0, amount: "$46,800" },
+          { sku: "AUS-AIRPODS-SLEEVE", name: "AirPods Pro 硅胶保护套", qty: 900, received: 0, amount: "$21,960" },
+          { sku: "AUS-CABLE-C2L", name: "Type-C to Lightning 数据线", qty: 3200, received: 0, amount: "$59,880" }
+        ],
+        timeline: [
+          { time: "今天 14:12", title: "系统同步供应商资料中", text: "供应商确认信息回写等待完成。" },
+          { time: "今天 10:06", title: "采购主管补充付款条件", text: "付款条件调整为月结 30 天。" },
+          { time: "今天 09:20", title: "采购单创建", text: "Amber 从活动补货清单生成采购单。" }
+        ]
+      },
+      {
+        id: "po-179",
+        poNo: "PO-20260323-00179",
+        supplier: "义乌联采日用品厂",
+        warehouse: "洛杉矶仓",
+        eta: "2026-03-26",
+        itemCount: 24,
+        amount: 86420,
+        paymentTerm: "货到付款",
+        owner: "Yuki",
+        documentStatus: "PROCESSING",
+        documentLabel: "收货中",
+        approvalStatus: "APPROVED",
+        approvalLabel: "已审核",
+        syncStatus: "SYNC_SUCCESS",
+        syncLabel: "同步成功",
+        updatedAt: "今天 13:40",
+        createdAt: "2026-03-23 16:08",
+        buyerOrg: "北美供应链二组",
+        receivingRate: 0.64,
+        note: "本单已部分到仓，需关注剩余 9 个 SKU 的到货差异。",
+        riskTone: "success",
+        riskTitle: "收货进度正常",
+        riskText: "已完成 64% 收货，剩余尾货预计明早到仓，可继续创建入库单。",
+        lines: [
+          { sku: "LAX-KT-BASKET", name: "厨房收纳篮大号", qty: 1800, received: 1200, amount: "$24,600" },
+          { sku: "LAX-CLEAN-WIPE", name: "清洁湿巾 80 抽", qty: 2200, received: 1400, amount: "$29,920" },
+          { sku: "LAX-TRAVEL-BAG", name: "旅行收纳袋六件套", qty: 950, received: 680, amount: "$31,900" }
+        ],
+        timeline: [
+          { time: "今天 13:40", title: "第一批到货完成上架", text: "WMS 已回传 64% 收货完成。" },
+          { time: "今天 11:18", title: "供应商更新尾货发车时间", text: "预计明天 09:00 送达仓库。" },
+          { time: "昨天 16:08", title: "采购单审核通过", text: "Yuki 提交后由 Leo 审核通过。" }
+        ]
+      },
+      {
+        id: "po-171",
+        poNo: "PO-20260321-00171",
+        supplier: "宁波迅航包材",
+        warehouse: "芝加哥仓",
+        eta: "2026-03-25",
+        itemCount: 12,
+        amount: 45210.75,
+        paymentTerm: "预付 50%",
+        owner: "Milo",
+        documentStatus: "PROCESSING",
+        documentLabel: "已发送供应商",
+        approvalStatus: "APPROVED",
+        approvalLabel: "已审核",
+        syncStatus: "PARTIAL_SUCCESS",
+        syncLabel: "部分成功",
+        updatedAt: "今天 12:06",
+        createdAt: "2026-03-21 11:34",
+        buyerOrg: "包装辅料组",
+        receivingRate: 0.2,
+        note: "其中 2 个 SKU 因箱规变更需补充确认，供应商已先回传其余项目。",
+        riskTone: "warning",
+        riskTitle: "供应商回传不完整",
+        riskText: "当前仅 10 个 SKU 回传确认，建议采购员补充箱规后重试同步。",
+        lines: [
+          { sku: "CHI-BOX-42", name: "42cm 邮政箱", qty: 1600, received: 320, amount: "$12,160" },
+          { sku: "CHI-TAPE-FRAGILE", name: "易碎提示胶带", qty: 2400, received: 400, amount: "$8,400" },
+          { sku: "CHI-BUBBLE-ROLL", name: "气泡膜卷材 100m", qty: 580, received: 90, amount: "$24,650" }
+        ],
+        timeline: [
+          { time: "今天 12:06", title: "同步结果部分成功", text: "2 个 SKU 因箱规字段缺失被驳回。" },
+          { time: "今天 09:42", title: "供应商确认第一批生产", text: "预计今天晚间回传完整备货计划。" },
+          { time: "2026-03-21 11:34", title: "采购单创建", text: "Milo 从包材补货池生成采购单。" }
+        ]
+      },
+      {
+        id: "po-163",
+        poNo: "PO-20260320-00163",
+        supplier: "东莞拓海电子",
+        warehouse: "达拉斯仓",
+        eta: "2026-03-24",
+        itemCount: 9,
+        amount: 28600,
+        paymentTerm: "周结",
+        owner: "Amber",
+        documentStatus: "CANCELLED",
+        documentLabel: "已取消",
+        approvalStatus: "REJECTED",
+        approvalLabel: "已驳回",
+        syncStatus: "SYNC_FAILED",
+        syncLabel: "同步失败",
+        updatedAt: "今天 10:58",
+        createdAt: "2026-03-20 15:48",
+        buyerOrg: "北美供应链一组",
+        receivingRate: 0,
+        note: "价格波动超阈值，采购主管驳回并要求重新询价。",
+        riskTone: "warning",
+        riskTitle: "已驳回，需重新询价",
+        riskText: "本单价格偏离近 30 日均价 18%，建议重新拉取供应商报价后再新建。",
+        lines: [
+          { sku: "DAL-USB-HUB", name: "7 合 1 USB 扩展坞", qty: 420, received: 0, amount: "$12,600" },
+          { sku: "DAL-CAMERA-STAND", name: "折叠直播支架", qty: 360, received: 0, amount: "$8,640" },
+          { sku: "DAL-DESK-LAMP", name: "桌面补光灯", qty: 260, received: 0, amount: "$7,360" }
+        ],
+        timeline: [
+          { time: "今天 10:58", title: "审批驳回", text: "采购主管要求重新询价并补充供应商对比。" },
+          { time: "今天 10:53", title: "同步失败", text: "外部系统返回价格版本过期，请刷新后重试。" },
+          { time: "2026-03-20 15:48", title: "采购单创建", text: "系统从缺货 SKU 池批量生成采购单。" }
+        ]
+      },
+      {
+        id: "po-154",
+        poNo: "PO-20260318-00154",
+        supplier: "杭州越洋家纺",
+        warehouse: "洛杉矶仓",
+        eta: "2026-03-22",
+        itemCount: 31,
+        amount: 195800,
+        paymentTerm: "月结 45 天",
+        owner: "Lynn",
+        documentStatus: "COMPLETED",
+        documentLabel: "已收货",
+        approvalStatus: "APPROVED",
+        approvalLabel: "已审核",
+        syncStatus: "SYNC_SUCCESS",
+        syncLabel: "同步成功",
+        updatedAt: "昨天 18:30",
+        createdAt: "2026-03-18 08:42",
+        buyerOrg: "家居品类组",
+        receivingRate: 1,
+        note: "大促主力补货单，已完成收货，可转入对账阶段。",
+        riskTone: "success",
+        riskTitle: "已完成，可进入对账",
+        riskText: "收货、质检、同步均已完成，建议财务在明早前完成对账和排款。",
+        lines: [
+          { sku: "LAX-QUILT-SET", name: "春夏被四件套", qty: 720, received: 720, amount: "$84,960" },
+          { sku: "LAX-PILLOW-PAIR", name: "酒店枕芯双只装", qty: 1080, received: 1080, amount: "$55,080" },
+          { sku: "LAX-BLANKET-FLEECE", name: "绒毯 150x200", qty: 930, received: 930, amount: "$55,760" }
+        ],
+        timeline: [
+          { time: "昨天 18:30", title: "整单收货完成", text: "WMS 回传 31 个 SKU 全部收货。" },
+          { time: "昨天 15:12", title: "采购入库单关闭", text: "仓库确认质检无异常。" },
+          { time: "2026-03-18 08:42", title: "采购单创建", text: "Lynn 依据周补货计划创建。" }
+        ]
+      }
+    ];
+
+    const summaryCards = [
+      { label: "待审核采购单", value: "18", delta: "较昨日 +5 单", deltaClass: "up" },
+      { label: "本周待到货金额", value: "$412k", delta: "其中 3 单临近活动档期", deltaClass: "up" },
+      { label: "部分收货进行中", value: "7", delta: "64% 平均收货进度", deltaClass: "good" },
+      { label: "同步异常 / 驳回", value: "2", delta: "建议优先清理", deltaClass: "up" }
+    ];
+
+    const segments = [
+      { key: "ALL", label: "全部采购单" },
+      { key: "PENDING_APPROVAL", label: "待审核" },
+      { key: "INBOUND", label: "收货中" },
+      { key: "AT_RISK", label: "临期待货" },
+      { key: "PAYMENT", label: "待排款" }
+    ];
+
+    const statusClassMap = {
+      DRAFT: "is-draft",
+      PENDING: "is-pending",
+      PROCESSING: "is-processing",
+      COMPLETED: "is-completed",
+      CANCELLED: "is-cancelled",
+      CLOSED: "is-closed",
+      PENDING_APPROVAL: "is-pending-approval",
+      APPROVED: "is-approved",
+      REJECTED: "is-rejected",
+      REVOKED: "is-closed",
+      SYNCING: "is-syncing",
+      SYNC_SUCCESS: "is-sync-success",
+      PARTIAL_SUCCESS: "is-partial-success",
+      SYNC_FAILED: "is-sync-failed"
+    };
+
+    const state = {
+      selectedId: orders[0].id,
+      segment: "ALL"
+    };
+
+    const els = {
+      summaryGrid: document.getElementById("summary-grid"),
+      segmentRow: document.getElementById("segment-row"),
+      tableBody: document.getElementById("order-table-body"),
+      detailCard: document.getElementById("detail-card"),
+      toolbarCount: document.getElementById("toolbar-count"),
+      keywordInput: document.getElementById("keyword-input"),
+      supplierInput: document.getElementById("supplier-input"),
+      warehouseSelect: document.getElementById("warehouse-select"),
+      documentStatusSelect: document.getElementById("document-status-select"),
+      approvalStatusSelect: document.getElementById("approval-status-select"),
+      dateInput: document.getElementById("date-input"),
+      applyFilter: document.getElementById("apply-filter"),
+      resetFilter: document.getElementById("reset-filter")
+    };
+
+    let filterCollapseController = null;
+    const filterLayoutConfig = window.FilterLayoutConfigHelper.create({
+      gridSelector: ".filter-grid",
+      fields: [
+        { key: "keyword", label: "关键词" },
+        { key: "supplier", label: "供应商" },
+        { key: "warehouse", label: "收货仓" },
+        { key: "documentStatus", label: "单据状态" },
+        { key: "approvalStatus", label: "审核状态" },
+        { key: "eta", label: "期望到货日" }
+      ],
+      onLayoutChange() {
+        if (filterCollapseController) {
+          filterCollapseController.refresh();
+        }
+      }
+    });
+
+    function createOptions(select, values, placeholder) {
+      select.innerHTML = "";
+      const first = document.createElement("option");
+      first.value = "";
+      first.textContent = placeholder;
+      select.appendChild(first);
+
+      values.forEach((value) => {
+        const option = document.createElement("option");
+        option.value = value;
+        option.textContent = value;
+        select.appendChild(option);
+      });
+    }
+
+    function renderSummary() {
+      els.summaryGrid.innerHTML = summaryCards.map((card) => `
+        <article class="summary-card">
+          <strong>${card.label}</strong>
+          <div class="value">${card.value}</div>
+          <div class="delta ${card.deltaClass}">${card.delta}</div>
+        </article>
+      `).join("");
+    }
+
+    function renderSegments() {
+      els.segmentRow.innerHTML = segments.map((segment) => `
+        <button class="chip-button ${segment.key === state.segment ? "is-active" : ""}" type="button" data-segment="${segment.key}">
+          ${segment.label}
+        </button>
+      `).join("");
+
+      els.segmentRow.querySelectorAll("[data-segment]").forEach((button) => {
+        button.addEventListener("click", () => {
+          state.segment = button.dataset.segment;
+          renderSegments();
+          renderTable();
+        });
+      });
+    }
+
+    function getFilteredOrders() {
+      const keyword = els.keywordInput.value.trim().toLowerCase();
+      const supplier = els.supplierInput.value.trim().toLowerCase();
+      const warehouse = els.warehouseSelect.value;
+      const documentStatus = els.documentStatusSelect.value;
+      const approvalStatus = els.approvalStatusSelect.value;
+      const date = els.dateInput.value;
+
+      return orders.filter((order) => {
+        const matchesKeyword = !keyword || [
+          order.poNo,
+          order.supplier,
+          order.owner,
+          order.lines.map((line) => `${line.sku} ${line.name}`).join(" ")
+        ].join(" ").toLowerCase().includes(keyword);
+
+        const matchesSupplier = !supplier || order.supplier.toLowerCase().includes(supplier);
+        const matchesWarehouse = !warehouse || order.warehouse === warehouse;
+        const matchesDocumentStatus = !documentStatus || order.documentLabel === documentStatus;
+        const matchesApprovalStatus = !approvalStatus || order.approvalLabel === approvalStatus;
+        const matchesDate = !date || order.eta === date;
+
+        const matchesSegment = (() => {
+          switch (state.segment) {
+            case "PENDING_APPROVAL":
+              return order.approvalStatus === "PENDING_APPROVAL";
+            case "INBOUND":
+              return order.documentLabel === "收货中";
+            case "AT_RISK":
+              return order.riskTone === "warning";
+            case "PAYMENT":
+              return order.documentStatus !== "CANCELLED" && order.documentStatus !== "COMPLETED";
+            default:
+              return true;
+          }
+        })();
+
+        return matchesKeyword && matchesSupplier && matchesWarehouse && matchesDocumentStatus && matchesApprovalStatus && matchesDate && matchesSegment;
+      });
+    }
+
+    function formatMoney(value) {
+      return new Intl.NumberFormat("en-US", {
+        style: "currency",
+        currency: "USD",
+        maximumFractionDigits: 2
+      }).format(value);
+    }
+
+    function renderTable() {
+      const filteredOrders = getFilteredOrders();
+
+      if (!filteredOrders.find((order) => order.id === state.selectedId)) {
+        state.selectedId = filteredOrders[0] ? filteredOrders[0].id : null;
+      }
+
+      els.toolbarCount.textContent = `共 ${filteredOrders.length} 条采购单`;
+
+      if (!filteredOrders.length) {
+        els.tableBody.innerHTML = `
+          <tr>
+            <td colspan="13">
+              <div class="empty-note">当前筛选条件下没有采购单，可尝试重置筛选后再查看。</div>
+            </td>
+          </tr>
+        `;
+        renderDetail(null);
+        return;
+      }
+
+      els.tableBody.innerHTML = filteredOrders.map((order) => `
+        <tr class="order-row ${order.id === state.selectedId ? "is-selected" : ""}" data-id="${order.id}">
+          <td><span class="ds-tag ${statusClassMap[order.documentStatus]}">${order.documentLabel}</span></td>
+          <td><span class="ds-tag ${statusClassMap[order.approvalStatus]}">${order.approvalLabel}</span></td>
+          <td>
+            <div class="cell-stack">
+              <a href="#" class="table-link">${order.poNo}</a>
+              <span class="subtle-note">${order.buyerOrg}</span>
+            </div>
+          </td>
+          <td>${order.supplier}</td>
+          <td>${order.warehouse}</td>
+          <td>${order.eta}</td>
+          <td class="number">${order.itemCount}</td>
+          <td class="number">${formatMoney(order.amount)}</td>
+          <td>${order.paymentTerm}</td>
+          <td>${order.owner}</td>
+          <td><span class="ds-tag ${statusClassMap[order.syncStatus]}">${order.syncLabel}</span></td>
+          <td>${order.updatedAt}</td>
+          <td>
+            <div class="cell-actions">
+              <button class="text-action" type="button">查看</button>
+              <button class="text-action" type="button">${order.documentStatus === "PROCESSING" ? "入库" : "编辑"}</button>
+              <button class="text-action danger" type="button">${order.documentStatus === "CANCELLED" ? "归档" : "更多"}</button>
+            </div>
+          </td>
+        </tr>
+      `).join("");
+
+      els.tableBody.querySelectorAll(".order-row").forEach((row) => {
+        row.addEventListener("click", () => {
+          state.selectedId = row.dataset.id;
+          renderTable();
+        });
+      });
+
+      renderDetail(filteredOrders.find((order) => order.id === state.selectedId));
+    }
+
+    function renderDetail(order) {
+      if (!order) {
+        els.detailCard.innerHTML = `
+          <div class="side-header">
+            <div>
+              <span class="section-kicker">采购详情</span>
+              <h3>暂无选中采购单</h3>
+            </div>
+          </div>
+          <div class="tip-box">请先调整筛选条件或重新选择一条采购单。</div>
+        `;
+        return;
+      }
+
+      const receivingPercent = `${Math.round(order.receivingRate * 100)}%`;
+
+      els.detailCard.innerHTML = `
+        <div class="side-header">
+          <div>
+            <span class="section-kicker">当前选中</span>
+            <h3>${order.poNo}</h3>
+            <div class="meta-row">
+              <span class="ds-tag ${statusClassMap[order.documentStatus]}">${order.documentLabel}</span>
+              <span class="ds-tag ${statusClassMap[order.approvalStatus]}">${order.approvalLabel}</span>
+              <span class="ds-tag ${statusClassMap[order.syncStatus]}">${order.syncLabel}</span>
+            </div>
+          </div>
+          <div class="muted">${order.createdAt}</div>
+        </div>
+
+        <div class="detail-grid">
+          <div class="detail-item">
+            <span class="meta-label">供应商</span>
+            <strong>${order.supplier}</strong>
+            <div class="help-text">${order.buyerOrg}</div>
+          </div>
+          <div class="detail-item">
+            <span class="meta-label">收货仓</span>
+            <strong>${order.warehouse}</strong>
+            <div class="help-text">ETA ${order.eta}</div>
+          </div>
+          <div class="detail-item">
+            <span class="meta-label">采购负责人</span>
+            <strong>${order.owner}</strong>
+            <div class="help-text">${order.paymentTerm}</div>
+          </div>
+          <div class="detail-item">
+            <span class="meta-label">收货进度</span>
+            <strong>${receivingPercent}</strong>
+            <div class="help-text">SKU 数 ${order.itemCount}</div>
+          </div>
+        </div>
+
+        <div class="risk-box ${order.riskTone}" style="margin-top:14px;">
+          <strong>${order.riskTitle}</strong>
+          <div>${order.riskText}</div>
+        </div>
+
+        <div class="tip-box" style="margin-top:14px;">
+          <strong>采购备注</strong>
+          <div style="margin-top:6px;">${order.note}</div>
+        </div>
+
+        <h4 style="margin-top:16px;">商品明细</h4>
+        <ul class="line-list">
+          ${order.lines.map((line) => `
+            <li class="line-item">
+              <div>
+                <strong class="line-title">${line.name}</strong>
+                <div class="line-meta">${line.sku} · 已收 ${line.received} / 订购 ${line.qty}</div>
+              </div>
+              <strong>${line.amount}</strong>
+            </li>
+          `).join("")}
+        </ul>
+
+        <h4 style="margin-top:16px;">最近流转</h4>
+        <ul class="timeline">
+          ${order.timeline.map((item) => `
+            <li>
+              <span class="timeline-badge"></span>
+              <div>
+                <strong class="timeline-title">${item.title}</strong>
+                <div>${item.text}</div>
+                <div class="timeline-time">${item.time}</div>
+              </div>
+            </li>
+          `).join("")}
+        </ul>
+      `;
+    }
+
+    function resetFilters() {
+      els.keywordInput.value = "";
+      els.supplierInput.value = "";
+      els.warehouseSelect.value = "";
+      els.documentStatusSelect.value = "";
+      els.approvalStatusSelect.value = "";
+      els.dateInput.value = "";
+      state.segment = "ALL";
+      renderSegments();
+      renderTable();
+    }
+
+    function init() {
+      renderSummary();
+
+      createOptions(
+        els.warehouseSelect,
+        [...new Set(orders.map((order) => order.warehouse))],
+        "全部仓库"
+      );
+
+      createOptions(
+        els.documentStatusSelect,
+        [...new Set(orders.map((order) => order.documentLabel))],
+        "全部单据状态"
+      );
+
+      createOptions(
+        els.approvalStatusSelect,
+        [...new Set(orders.map((order) => order.approvalLabel))],
+        "全部审核状态"
+      );
+
+      renderSegments();
+      renderTable();
+
+      els.applyFilter.addEventListener("click", renderTable);
+      els.resetFilter.addEventListener("click", resetFilters);
+
+      [
+        els.keywordInput,
+        els.supplierInput,
+        els.warehouseSelect,
+        els.documentStatusSelect,
+        els.approvalStatusSelect,
+        els.dateInput
+      ].forEach((element) => {
+        element.addEventListener("change", renderTable);
+      });
+
+      els.keywordInput.addEventListener("keydown", (event) => {
+        if (event.key === "Enter") {
+          renderTable();
+        }
+      });
+    }
+
+    window.PageConfigHelper.init({
+      pageKey: "purchase-workbench-preview",
+      buttonContainerSelector: "#heroActionRow",
+      title: "字段配置",
+      subtitle: "修改页面标题、筛选字段、按钮与表头文案后，页面会立即展示新的配置结果。",
+      sections: [
+        {
+          title: "页面头部",
+          description: "维护首页标题与主操作按钮文案。",
+          fields: [
+            { key: "heroEyebrow", label: "眉标题", selector: "#heroEyebrow" },
+            { key: "pageTitle", label: "页面标题", selector: "#pageTitle" },
+            { key: "pageIntro", label: "页面说明", selector: "#pageIntro" },
+            { key: "actionCreateOrder", label: "新建采购单", selector: "#actionCreateOrder" },
+            { key: "actionExportOrders", label: "导出采购清单", selector: "#actionExportOrders" },
+            { key: "actionSupplierPerformance", label: "查看供应商表现", selector: "#actionSupplierPerformance" }
+          ]
+        },
+        {
+          title: "列表与筛选",
+          description: "维护列表区标题、筛选标签和查询动作。",
+          fields: [
+            { key: "panelSectionKicker", label: "区块前缀", selector: "#panelSectionKicker" },
+            { key: "panelTitle", label: "列表标题", selector: "#panelTitle" },
+            { key: "panelSubtitle", label: "列表说明", selector: "#panelSubtitle" },
+            { key: "filterSectionTitle", label: "筛选区标题", selector: "#filterSectionTitle" },
+            { key: "labelKeyword", label: "关键词", selector: "#labelKeyword" },
+            { key: "labelSupplier", label: "供应商", selector: "#labelSupplier" },
+            { key: "labelWarehouse", label: "收货仓", selector: "#labelWarehouse" },
+            { key: "labelDocumentStatus", label: "单据状态", selector: "#labelDocumentStatus" },
+            { key: "labelApprovalStatus", label: "审核状态", selector: "#labelApprovalStatus" },
+            { key: "labelEta", label: "期望到货日", selector: "#labelEta" },
+            { key: "applyFilter", label: "查询按钮", selector: "#apply-filter" },
+            { key: "resetFilter", label: "重置按钮", selector: "#reset-filter" },
+            { key: "actionBatchPayment", label: "批量标记排款", selector: "#actionBatchPayment" },
+            { key: "actionSupplierConfirm", label: "催供应商确认", selector: "#actionSupplierConfirm" }
+          ]
+        },
+        ...filterLayoutConfig.sections,
+        {
+          title: "表格表头",
+          description: "维护采购列表主表格列名称。",
+          fields: [
+            { key: "tableHeadDocumentStatus", label: "主状态", selector: "#tableHeadDocumentStatus" },
+            { key: "tableHeadApprovalStatus", label: "审核状态", selector: "#tableHeadApprovalStatus" },
+            { key: "tableHeadOrderNo", label: "采购单号", selector: "#tableHeadOrderNo" },
+            { key: "tableHeadSupplier", label: "供应商", selector: "#tableHeadSupplier" },
+            { key: "tableHeadWarehouse", label: "收货仓", selector: "#tableHeadWarehouse" },
+            { key: "tableHeadEta", label: "期望到货", selector: "#tableHeadEta" },
+            { key: "tableHeadItemCount", label: "SKU 数", selector: "#tableHeadItemCount" },
+            { key: "tableHeadAmount", label: "总金额", selector: "#tableHeadAmount" },
+            { key: "tableHeadPaymentTerm", label: "付款条件", selector: "#tableHeadPaymentTerm" },
+            { key: "tableHeadOwner", label: "负责人", selector: "#tableHeadOwner" },
+            { key: "tableHeadSync", label: "同步", selector: "#tableHeadSync" },
+            { key: "tableHeadUpdatedAt", label: "更新时间", selector: "#tableHeadUpdatedAt" },
+            { key: "tableHeadActions", label: "操作", selector: "#tableHeadActions" }
+          ]
+        }
+      ]
+    });
+
+    filterCollapseController = window.FilterCollapseHelper.init({
+      rootSelector: ".panel",
+      gridSelector: ".filter-grid",
+      toggleSelector: "#toggleFilterCollapse",
+      collapsedLabel: "展开更多筛选",
+      expandedLabel: "收起筛选"
+    });
+
+    init();
+  </script>
+</body>
+</html>

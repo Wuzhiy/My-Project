@@ -1,0 +1,808 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>调拨单详情 Demo</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%230EA5E9'/%3E%3Cpath d='M18 16h28v8H18zm0 14h28v18H18z' fill='white'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../../../assets/styles/ui-foundation.css">
+  <style>
+    :root {
+      --page-bg: #f5f7fb;
+      --card-radius: 16px;
+      --card-shadow: 0 8px 28px rgba(15, 23, 42, 0.05);
+      --detail-min-width: 1020px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at top right, rgba(14, 165, 233, 0.08), transparent 18%),
+        var(--page-bg);
+      color: var(--text-primary);
+      font-family: var(--font-family-base);
+    }
+
+    button {
+      font: inherit;
+    }
+
+    .page {
+      padding: 20px 20px 56px;
+    }
+
+    .page-header,
+    .header-main,
+    .header-meta,
+    .action-row,
+    .summary-grid,
+    .info-grid,
+    .table-footer {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .page-header {
+      margin-bottom: 12px;
+    }
+
+    .back-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      height: 36px;
+      padding: 0 14px;
+      border: 1px solid rgba(148, 163, 184, 0.24);
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.82);
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: 160ms ease;
+    }
+
+    .back-link:hover {
+      color: var(--text-primary);
+      border-color: rgba(14, 165, 233, 0.28);
+      box-shadow: 0 6px 20px rgba(14, 165, 233, 0.1);
+    }
+
+    .header-main {
+      justify-content: space-between;
+      width: 100%;
+      align-items: flex-start;
+    }
+
+    .header-copy {
+      display: grid;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .header-copy h1 {
+      margin: 0;
+      font-size: 28px;
+      line-height: 1.18;
+      letter-spacing: -0.02em;
+    }
+
+    .header-copy p {
+      margin: 0;
+      color: var(--text-secondary);
+      font-size: var(--font-size-13);
+    }
+
+    .header-meta {
+      justify-content: flex-end;
+    }
+
+    .status-block {
+      display: grid;
+      gap: 6px;
+      min-width: 132px;
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.9);
+      border: 1px solid rgba(226, 232, 240, 0.88);
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.04);
+    }
+
+    .status-label {
+      color: var(--text-secondary);
+      font-size: 12px;
+      font-weight: var(--font-weight-medium);
+    }
+
+    .message-box {
+      display: none;
+      margin-bottom: 12px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid rgba(14, 165, 233, 0.18);
+      background: rgba(240, 249, 255, 0.96);
+      color: #0f5481;
+      font-size: var(--font-size-13);
+      line-height: 1.5;
+    }
+
+    .message-box.is-visible {
+      display: block;
+    }
+
+    .card {
+      margin-bottom: 12px;
+      background: rgba(255, 255, 255, 0.96);
+      border: 1px solid rgba(226, 232, 240, 0.9);
+      border-radius: var(--card-radius);
+      box-shadow: var(--card-shadow);
+    }
+
+    .hero-card {
+      padding: 18px 20px;
+    }
+
+    .hero-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      align-items: flex-start;
+      flex-wrap: wrap;
+    }
+
+    .hero-title {
+      display: grid;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .hero-title strong {
+      font-size: 24px;
+      letter-spacing: -0.02em;
+    }
+
+    .hero-meta {
+      color: var(--text-secondary);
+      font-size: var(--font-size-13);
+    }
+
+    .tag-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .summary-grid {
+      margin-top: 16px;
+      gap: 12px;
+    }
+
+    .summary-item {
+      flex: 1 1 0;
+      min-width: 180px;
+      padding: 14px;
+      border-radius: 14px;
+      background: rgba(248, 250, 252, 0.92);
+      border: 1px solid rgba(226, 232, 240, 0.92);
+      display: grid;
+      gap: 8px;
+    }
+
+    .summary-item span {
+      color: var(--text-secondary);
+      font-size: var(--font-size-12);
+    }
+
+    .summary-item strong {
+      font-size: 22px;
+      letter-spacing: -0.02em;
+    }
+
+    .summary-item em {
+      color: var(--text-secondary);
+      font-style: normal;
+      font-size: var(--font-size-12);
+    }
+
+    .action-card,
+    .section-head,
+    .detail-grid {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .action-card {
+      padding: 16px 18px;
+    }
+
+    .action-copy {
+      display: grid;
+      gap: 6px;
+    }
+
+    .action-copy strong {
+      font-size: 16px;
+    }
+
+    .action-copy span {
+      color: var(--text-secondary);
+      font-size: var(--font-size-12);
+    }
+
+    .ds-button-primary,
+    .ds-button-secondary {
+      height: 36px;
+      border-radius: 8px;
+      padding: 0 14px;
+      font-size: var(--font-size-13);
+    }
+
+    .detail-section {
+      padding: 16px 18px 18px;
+    }
+
+    .section-head {
+      margin-bottom: 14px;
+    }
+
+    .section-head h2 {
+      margin: 0;
+      font-size: 17px;
+      line-height: 1.2;
+    }
+
+    .section-head p {
+      margin: 0;
+      color: var(--text-secondary);
+      font-size: var(--font-size-12);
+    }
+
+    .info-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px 12px;
+    }
+
+    .info-item {
+      min-width: 0;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: rgba(248, 250, 252, 0.92);
+      border: 1px solid rgba(226, 232, 240, 0.86);
+      display: grid;
+      gap: 6px;
+    }
+
+    .info-item span {
+      color: var(--text-secondary);
+      font-size: var(--font-size-12);
+    }
+
+    .info-item strong {
+      font-size: var(--font-size-14);
+    }
+
+    .detail-grid {
+      align-items: stretch;
+    }
+
+    .detail-column {
+      flex: 1 1 0;
+      min-width: 0;
+    }
+
+    .table-shell {
+      overflow-x: auto;
+      padding-bottom: 6px;
+    }
+
+    table {
+      width: 100%;
+      min-width: var(--detail-min-width);
+      border-collapse: separate;
+      border-spacing: 0;
+      table-layout: fixed;
+    }
+
+    thead {
+      background: #fbfcfe;
+    }
+
+    th,
+    td {
+      padding: 0 12px;
+      border-bottom: 1px solid #edf1f6;
+      text-align: left;
+      white-space: nowrap;
+      vertical-align: middle;
+    }
+
+    th {
+      height: 40px;
+      color: var(--text-secondary);
+      font-size: 12px;
+      font-weight: var(--font-weight-semibold);
+    }
+
+    td {
+      height: 52px;
+      font-size: 13px;
+      color: #273246;
+      background: var(--bg-container);
+    }
+
+    th.number,
+    td.number {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      font-family: var(--font-family-mono);
+    }
+
+    .sku-cell,
+    .timeline-item,
+    .warn-box {
+      display: grid;
+      gap: 4px;
+    }
+
+    .sku-cell span,
+    .timeline-item span,
+    .warn-box span {
+      color: var(--text-secondary);
+      font-size: var(--font-size-12);
+    }
+
+    .timeline-card {
+      padding: 16px 18px 18px;
+    }
+
+    .timeline-list {
+      display: grid;
+      gap: 14px;
+    }
+
+    .timeline-row {
+      position: relative;
+      padding-left: 22px;
+    }
+
+    .timeline-row::before {
+      content: "";
+      position: absolute;
+      left: 6px;
+      top: 6px;
+      bottom: -14px;
+      width: 2px;
+      background: rgba(226, 232, 240, 0.86);
+    }
+
+    .timeline-row:last-child::before {
+      display: none;
+    }
+
+    .timeline-row::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 4px;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: rgba(14, 165, 233, 0.12);
+      border: 3px solid rgba(14, 165, 233, 0.48);
+    }
+
+    .warn-box {
+      padding: 14px;
+      border-radius: 14px;
+      background: rgba(255, 251, 235, 0.96);
+      border: 1px solid rgba(245, 158, 11, 0.22);
+      color: #9a6700;
+    }
+
+    @media (max-width: 1180px) {
+      .info-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 760px) {
+      .page {
+        padding: 16px 16px 44px;
+      }
+
+      .header-copy h1 {
+        font-size: 26px;
+      }
+
+      .info-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <section class="page-header">
+      <button class="back-link" id="backButton" type="button">← 返回调拨单列表</button>
+      <div class="header-main">
+        <div class="header-copy">
+          <h1 id="pageTitle">调拨单详情</h1>
+          <p id="pageSubtitle">查看单头信息、调拨明细、收货进度和关键处理记录。</p>
+        </div>
+        <div class="header-meta">
+          <div class="header-actions" id="pageHeaderActions"></div>
+          <div class="status-block">
+            <span class="status-label" id="labelHeaderDocumentStatus">当前主状态</span>
+            <span class="ds-tag" id="headerDocumentStatus">--</span>
+          </div>
+          <div class="status-block">
+            <span class="status-label" id="labelHeaderReceiptStatus">当前到货状态</span>
+            <span class="ds-tag" id="headerReceiptStatus">--</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="message-box" id="messageBox" aria-live="polite"></section>
+
+    <section class="card hero-card">
+      <div class="hero-head">
+        <div class="hero-title">
+          <strong id="heroCode">--</strong>
+          <div class="hero-meta" id="heroMeta">--</div>
+        </div>
+        <div class="tag-row">
+          <span class="ds-tag" id="heroDocumentTag">--</span>
+          <span class="ds-tag" id="heroReceiptTag">--</span>
+        </div>
+      </div>
+      <div class="summary-grid" id="summaryGrid"></div>
+    </section>
+
+    <section class="card action-card">
+      <div class="action-copy">
+        <strong id="actionTitle">当前动作</strong>
+        <span id="actionDesc">--</span>
+      </div>
+      <div class="action-row" id="actionButtons"></div>
+    </section>
+
+    <section class="card detail-section">
+      <div class="section-head">
+        <div>
+          <h2 id="sectionBasicTitle">基础信息</h2>
+          <p id="sectionBasicDesc">单头字段、调拨路径和完成方式说明。</p>
+        </div>
+      </div>
+      <div class="info-grid" id="basicInfoGrid"></div>
+    </section>
+
+    <div class="detail-grid">
+      <section class="card detail-section detail-column">
+        <div class="section-head">
+          <div>
+            <h2 id="sectionLineTitle">商品明细</h2>
+            <p id="sectionLineDesc">计划调拨数量、累计已收数量和尾货差异保持和单头汇总口径一致。</p>
+          </div>
+        </div>
+        <div class="table-shell">
+          <table>
+            <thead>
+              <tr>
+                <th style="width:140px;" id="lineHeadSku">SKU</th>
+                <th style="width:220px;" id="lineHeadProductName">商品名称</th>
+                <th style="width:92px;" class="number" id="lineHeadPlanQty">计划调拨</th>
+                <th style="width:92px;" class="number" id="lineHeadReceivedQty">累计已收</th>
+                <th style="width:92px;" class="number" id="lineHeadPendingQty">剩余待收</th>
+                <th style="width:120px;" id="lineHeadStatus">状态</th>
+              </tr>
+            </thead>
+            <tbody id="lineBody"></tbody>
+          </table>
+        </div>
+        <div class="table-footer" id="lineFooter"></div>
+      </section>
+
+      <section class="card timeline-card detail-column">
+        <div class="section-head">
+          <div>
+            <h2 id="sectionTimelineTitle">时间线 / 处理记录</h2>
+            <p id="sectionTimelineDesc">展示创建、审核、配货、调拨、收货与人工完结等关键动作。</p>
+          </div>
+        </div>
+        <div class="warn-box" id="warnBox"></div>
+        <div class="timeline-list" id="timelineList" style="margin-top:14px;"></div>
+      </section>
+    </div>
+  </main>
+
+  <script src="./transfer-order-store.js"></script>
+  <script src="../../../assets/scripts/list-page-config-runtime.js"></script>
+  <script src="../../../assets/scripts/page-config-helper.js"></script>
+  <script src="../../../assets/scripts/page-feedback-helper.js"></script>
+  <script>
+    const documentStatusMeta = {
+      PENDING: { label: "待处理", tagClass: "is-pending" },
+      PENDING_REVIEW: { label: "待审核", tagClass: "is-pending-approval" },
+      PENDING_PICK: { label: "待配货", tagClass: "is-pending-execution" },
+      PENDING_TRANSFER: { label: "待调拨", tagClass: "is-in-transit" },
+      COMPLETED: { label: "已完成", tagClass: "is-completed" },
+      CANCELLED: { label: "已取消", tagClass: "is-cancelled" }
+    };
+
+    const receiptStatusMeta = {
+      NOT_RECEIVED: { label: "未到货", tagClass: "is-draft" },
+      PARTIALLY_RECEIVED: { label: "部分到货", tagClass: "is-processing" },
+      COMPLETED: { label: "已完成", tagClass: "is-completed" }
+    };
+
+    const searchParams = new URLSearchParams(window.location.search);
+    const fallbackOrder = window.TransferOrderStore.getOrders()[0];
+    const currentId = searchParams.get("id") || fallbackOrder.transferNo;
+    const order = window.TransferOrderStore.getOrderById(currentId) || fallbackOrder;
+    const numberFormatter = new Intl.NumberFormat("zh-CN");
+    const messageBoxController = window.PageFeedbackHelper.init({
+      selector: "#messageBox"
+    });
+
+    function formatNumber(value) {
+      return numberFormatter.format(value);
+    }
+
+    function pendingQty(item) {
+      return Math.max(item.planQty - item.receivedQty, 0);
+    }
+
+    function totalPendingQty(currentOrder) {
+      return Math.max(currentOrder.transferQty - currentOrder.receivedQty, 0);
+    }
+
+    function navigateToShellView(view, params = {}) {
+      const url = new URL(`../../../examples/system/erp-shell.html?view=${view}`, window.location.href);
+      Object.entries(params).forEach(([key, value]) => {
+        if (value !== undefined && value !== null && value !== "") {
+          url.searchParams.set(key, value);
+        }
+      });
+
+      const nextUrl = `${url.pathname}${url.search}`;
+      try {
+        if (window.top && window.top !== window) {
+          window.top.location.href = nextUrl;
+          return;
+        }
+      } catch (error) {
+        // Ignore cross-frame access errors in local preview mode.
+      }
+      window.location.href = nextUrl;
+    }
+
+    function setTag(element, meta) {
+      element.className = `ds-tag ${meta.tagClass}`;
+      element.textContent = meta.label;
+    }
+
+    function renderSummary(currentOrder) {
+      const summaryGrid = document.getElementById("summaryGrid");
+      const cards = [
+        {
+          label: "SKU 种数",
+          value: formatNumber(currentOrder.skuCount),
+          desc: "本单涉及商品数量"
+        },
+        {
+          label: "调拨总数量",
+          value: formatNumber(currentOrder.transferQty),
+          desc: "明细计划调拨数量汇总"
+        },
+        {
+          label: "累计已收数量",
+          value: formatNumber(currentOrder.receivedQty),
+          desc: `剩余待收 ${formatNumber(totalPendingQty(currentOrder))}`
+        },
+        {
+          label: "完成方式",
+          value: currentOrder.manualCompleted ? "人工完结" : "正常完结 / 进行中",
+          desc: currentOrder.manualCompleted ? "已按实收数量结束到货" : "随收货进度自动推进"
+        }
+      ];
+
+      summaryGrid.innerHTML = cards.map((card) => `
+        <article class="summary-item">
+          <span>${card.label}</span>
+          <strong>${card.value}</strong>
+          <em>${card.desc}</em>
+        </article>
+      `).join("");
+    }
+
+    function renderActions(currentOrder) {
+      const buttons = [];
+      if (currentOrder.documentStatus === "PENDING_TRANSFER" && currentOrder.receiptStatus !== "COMPLETED") {
+        buttons.push({ label: "去收货", type: "primary", action: () => navigateToShellView("transferReceipt", { id: currentOrder.transferNo }) });
+      }
+      if (currentOrder.documentStatus === "PENDING_TRANSFER" && currentOrder.receiptStatus === "PARTIALLY_RECEIVED") {
+        buttons.push({ label: "结束到货", type: "secondary", action: () => navigateToShellView("transferReceipt", { id: currentOrder.transferNo, mode: "complete" }) });
+      }
+      buttons.push({ label: "返回列表", type: "secondary", action: () => navigateToShellView("transferOrder") });
+
+      document.getElementById("actionTitle").textContent = currentOrder.documentStatus === "PENDING_TRANSFER"
+        ? "当前支持继续收货或人工结束到货"
+        : "当前以查看与追踪状态为主";
+      document.getElementById("actionDesc").textContent = currentOrder.documentStatus === "PENDING_TRANSFER"
+        ? "收货页会沿用当前单据与明细数据，支持按累计实收数量更新进度。"
+        : "终态和前置状态下暂不开放仓内收货动作。";
+
+      const actionButtons = document.getElementById("actionButtons");
+      actionButtons.innerHTML = buttons.map((button, index) => `
+        <button class="${button.type === "primary" ? "ds-button-primary" : "ds-button-secondary"}" type="button" data-action-index="${index}">${button.label}</button>
+      `).join("");
+
+      actionButtons.querySelectorAll("[data-action-index]").forEach((element) => {
+        element.addEventListener("click", () => {
+          buttons[Number(element.dataset.actionIndex)].action();
+        });
+      });
+    }
+
+    function renderBasicInfo(currentOrder) {
+      const grid = document.getElementById("basicInfoGrid");
+      const items = [
+        { label: "调拨单号", value: currentOrder.transferNo },
+        { label: "调拨路径", value: `${currentOrder.fromWarehouse} → ${currentOrder.toWarehouse}` },
+        { label: "预计到货日", value: currentOrder.expectedArrivalDate },
+        { label: "创建人 / 团队", value: `${currentOrder.createdBy} / ${currentOrder.creatorTeam}` },
+        { label: "创建时间", value: currentOrder.createdAt },
+        { label: "最近更新时间", value: currentOrder.updatedAt },
+        { label: "完成方式", value: currentOrder.manualCompleted ? "人工完结" : "正常收货完成 / 进行中" },
+        { label: "业务备注", value: currentOrder.remark }
+      ];
+
+      grid.innerHTML = items.map((item) => `
+        <div class="info-item">
+          <span>${item.label}</span>
+          <strong>${item.value}</strong>
+        </div>
+      `).join("");
+    }
+
+    function renderLines(currentOrder) {
+      const lineBody = document.getElementById("lineBody");
+      lineBody.innerHTML = currentOrder.lines.map((line) => {
+        const remain = pendingQty(line);
+        const statusMeta = currentOrder.manualCompleted && remain > 0
+          ? { label: "人工完结", className: "is-warning" }
+          : remain === 0
+          ? { label: "已收齐", className: "is-completed" }
+          : line.receivedQty > 0
+            ? { label: "部分到货", className: "is-processing" }
+            : { label: "未到货", className: "is-draft" };
+        return `
+          <tr>
+            <td>
+              <div class="sku-cell">
+                <strong>${line.sku}</strong>
+                <span>库存主单位：件</span>
+              </div>
+            </td>
+            <td>${line.name}</td>
+            <td class="number">${formatNumber(line.planQty)}</td>
+            <td class="number">${formatNumber(line.receivedQty)}</td>
+            <td class="number">${formatNumber(remain)}</td>
+            <td><span class="ds-tag ${statusMeta.className}">${statusMeta.label}</span></td>
+          </tr>
+        `;
+      }).join("");
+
+      document.getElementById("lineFooter").innerHTML = `
+        <span style="color:var(--text-secondary);font-size:12px;">明细汇总：计划 ${formatNumber(currentOrder.transferQty)} / 已收 ${formatNumber(currentOrder.receivedQty)} / 待收 ${formatNumber(totalPendingQty(currentOrder))}</span>
+      `;
+    }
+
+    function renderTimeline(currentOrder) {
+      const warnBox = document.getElementById("warnBox");
+      const timelineList = document.getElementById("timelineList");
+
+      warnBox.innerHTML = currentOrder.manualCompleted
+        ? `<strong>注意事项</strong><span>本单已通过人工结束到货完结，剩余未收数量不再继续等待。详情页和列表页都应保留结束原因与处理记录。</span>`
+        : currentOrder.receiptStatus === "PARTIALLY_RECEIVED"
+          ? `<strong>注意事项</strong><span>本单仍有尾货待收，请重点关注剩余 ${formatNumber(totalPendingQty(currentOrder))} 件是否继续收货，或是否需要人工结束到货。</span>`
+          : `<strong>注意事项</strong><span>当前以跟踪流程状态为主，后续动作需与主状态联动。</span>`;
+
+      timelineList.innerHTML = currentOrder.timeline.map((item) => `
+        <div class="timeline-row">
+          <div class="timeline-item">
+            <strong>${item.title}</strong>
+            <span>${item.time}</span>
+            <div>${item.desc}</div>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function init() {
+      document.title = `${order.transferNo} - 调拨单详情 Demo`;
+      document.getElementById("heroCode").textContent = order.transferNo;
+      document.getElementById("heroMeta").textContent = `创建人 ${order.createdBy}，创建于 ${order.createdAt}，最近更新 ${order.updatedAt}`;
+
+      setTag(document.getElementById("headerDocumentStatus"), documentStatusMeta[order.documentStatus]);
+      setTag(document.getElementById("headerReceiptStatus"), receiptStatusMeta[order.receiptStatus]);
+      setTag(document.getElementById("heroDocumentTag"), documentStatusMeta[order.documentStatus]);
+      setTag(document.getElementById("heroReceiptTag"), receiptStatusMeta[order.receiptStatus]);
+
+      renderSummary(order);
+      renderActions(order);
+      renderBasicInfo(order);
+      renderLines(order);
+      renderTimeline(order);
+
+      document.getElementById("backButton").addEventListener("click", () => {
+        navigateToShellView("transferOrder");
+      });
+
+      const message = searchParams.get("message");
+      if (message) {
+        messageBoxController.show(message);
+      }
+    }
+
+    init();
+
+    window.PageConfigHelper.init({
+      pageKey: "transfer-order-detail",
+      buttonContainerSelector: "#pageHeaderActions",
+      title: "字段配置",
+      subtitle: "修改页头、动作区、分区标题和表头文案后，页面会立即展示新的配置结果。",
+      sections: [
+        {
+          title: "页面头部",
+          description: "维护返回按钮、页面标题和状态标签说明。",
+          fields: [
+            { key: "backButton", label: "返回按钮", selector: "#backButton" },
+            { key: "pageTitle", label: "页面标题", selector: "#pageTitle" },
+            { key: "pageSubtitle", label: "页面说明", selector: "#pageSubtitle" },
+            { key: "labelHeaderDocumentStatus", label: "主状态说明", selector: "#labelHeaderDocumentStatus" },
+            { key: "labelHeaderReceiptStatus", label: "到货状态说明", selector: "#labelHeaderReceiptStatus" }
+          ]
+        },
+        {
+          title: "动作与区块",
+          description: "维护动作区和主要分区标题说明。",
+          fields: [
+            { key: "actionTitle", label: "动作区标题", selector: "#actionTitle" },
+            { key: "actionDesc", label: "动作区说明", selector: "#actionDesc" },
+            { key: "sectionBasicTitle", label: "基础信息标题", selector: "#sectionBasicTitle" },
+            { key: "sectionBasicDesc", label: "基础信息说明", selector: "#sectionBasicDesc" },
+            { key: "sectionLineTitle", label: "商品明细标题", selector: "#sectionLineTitle" },
+            { key: "sectionLineDesc", label: "商品明细说明", selector: "#sectionLineDesc" },
+            { key: "sectionTimelineTitle", label: "时间线标题", selector: "#sectionTimelineTitle" },
+            { key: "sectionTimelineDesc", label: "时间线说明", selector: "#sectionTimelineDesc" }
+          ]
+        },
+        {
+          title: "表格表头",
+          description: "维护商品明细表格列名称。",
+          fields: [
+            { key: "lineHeadSku", label: "SKU", selector: "#lineHeadSku" },
+            { key: "lineHeadProductName", label: "商品名称", selector: "#lineHeadProductName" },
+            { key: "lineHeadPlanQty", label: "计划调拨", selector: "#lineHeadPlanQty" },
+            { key: "lineHeadReceivedQty", label: "累计已收", selector: "#lineHeadReceivedQty" },
+            { key: "lineHeadPendingQty", label: "剩余待收", selector: "#lineHeadPendingQty" },
+            { key: "lineHeadStatus", label: "状态", selector: "#lineHeadStatus" }
+          ]
+        }
+      ]
+    });
+  </script>
+</body>
+</html>

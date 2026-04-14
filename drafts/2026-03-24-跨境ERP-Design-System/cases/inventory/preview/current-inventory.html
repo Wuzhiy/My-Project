@@ -1,0 +1,1205 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>当前库存查询 Demo</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%230EA5E9'/%3E%3Cpath d='M18 16h28v8H18zm0 14h20v6H18zm0 12h28v6H18z' fill='white'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../../../assets/styles/ui-foundation.css">
+  <style>
+    :root {
+      --page-bg: #f5f7fb;
+      --card-radius: 14px;
+      --card-shadow: 0 6px 24px rgba(15, 23, 42, 0.04);
+      --table-min-width: 1520px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at top right, rgba(14, 165, 233, 0.08), transparent 18%),
+        var(--page-bg);
+      color: var(--text-primary);
+      font-family: var(--font-family-base);
+    }
+
+    button,
+    input,
+    select {
+      font: inherit;
+    }
+
+    .page {
+      padding: 20px;
+    }
+
+    .page-header,
+    .header-actions,
+    .filter-footer,
+    .list-toolbar,
+    .toolbar-left,
+    .toolbar-right,
+    .table-footer,
+    .pager {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .page-header {
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+
+    body.is-embedded .page-header {
+      justify-content: flex-end;
+      margin-bottom: 10px;
+    }
+
+    .header-copy {
+      display: grid;
+      gap: 4px;
+    }
+
+    body.is-embedded .header-copy {
+      display: none;
+    }
+
+    .header-actions {
+      justify-content: flex-end;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 24px;
+      line-height: 1.2;
+      letter-spacing: -0.01em;
+    }
+
+    .page-subtitle {
+      color: var(--text-secondary);
+      font-size: var(--font-size-13);
+    }
+
+    .card {
+      background: var(--bg-container);
+      border: 1px solid rgba(226, 232, 240, 0.92);
+      border-radius: var(--card-radius);
+      box-shadow: var(--card-shadow);
+    }
+
+    .filter-card {
+      padding: 14px 14px 12px;
+      margin-bottom: 10px;
+    }
+
+    .filter-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+
+    .section-title {
+      margin: 0 0 12px;
+      font-size: 16px;
+    }
+
+    .filter-header .section-title {
+      margin-bottom: 0;
+    }
+
+    .filter-grid {
+      --filter-columns: 7;
+      --filter-columns-md: 4;
+      --filter-columns-sm: 1;
+    }
+
+    .field {
+      display: grid;
+      gap: 8px;
+    }
+
+    .field label {
+      color: var(--text-secondary);
+      font-size: var(--font-size-12);
+      font-weight: var(--font-weight-medium);
+    }
+
+    .ds-input,
+    .date-input {
+      width: 100%;
+      height: 36px;
+      padding: 0 12px;
+      border: 1px solid var(--border-default);
+      border-radius: 8px;
+      background: var(--bg-container);
+      color: var(--text-primary);
+      outline: none;
+      transition: 160ms ease;
+      font-size: var(--font-size-13);
+    }
+
+    .ds-input:focus,
+    .date-input:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px var(--focus-ring);
+    }
+
+    .ds-select-trigger,
+    .ds-select-option {
+      font-size: var(--font-size-13);
+    }
+
+    .warning-filter {
+      min-height: 36px;
+      padding: 0 12px;
+      border: 1px solid var(--border-default);
+      border-radius: 8px;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--text-primary);
+      font-size: var(--font-size-13);
+      background: var(--bg-container);
+    }
+
+    .warning-filter input {
+      width: 16px;
+      height: 16px;
+      margin: 0;
+      accent-color: var(--primary);
+    }
+
+    .filter-footer {
+      justify-content: flex-end;
+      margin-top: 12px;
+    }
+
+    .ds-button-primary,
+    .ds-button-secondary {
+      height: 36px;
+      border-radius: 8px;
+      padding: 0 14px;
+      font-size: var(--font-size-13);
+    }
+
+    .middle-actions {
+      margin-bottom: 10px;
+    }
+
+    .middle-actions .header-actions {
+      justify-content: flex-start;
+      gap: 10px;
+    }
+
+    .list-card {
+      overflow: hidden;
+    }
+
+    .tabs {
+      display: flex;
+      align-items: center;
+      gap: 22px;
+      min-height: 48px;
+      padding: 0 14px;
+      border-bottom: 1px solid var(--border-default);
+      background: rgba(248, 250, 252, 0.56);
+      overflow-x: auto;
+    }
+
+    .tab-button {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 15px 0 11px;
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: var(--font-size-13);
+      font-weight: var(--font-weight-medium);
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .tab-button.is-active {
+      color: var(--primary-active);
+    }
+
+    .tab-button.is-active::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 2px;
+      border-radius: 999px;
+      background: var(--primary);
+    }
+
+    .tab-count {
+      min-width: 18px;
+      height: 18px;
+      padding: 0 6px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.14);
+      color: inherit;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      line-height: 1;
+    }
+
+    .list-toolbar {
+      justify-content: space-between;
+      padding: 10px 14px 8px;
+    }
+
+    .toolbar-note,
+    .toolbar-chip,
+    .footer-note {
+      color: var(--text-secondary);
+      font-size: var(--font-size-12);
+    }
+
+    .toolbar-chip {
+      height: 30px;
+      padding: 0 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border-default);
+      background: var(--bg-subtle);
+      display: inline-flex;
+      align-items: center;
+    }
+
+    .table-shell {
+      padding: 0 8px 0 14px;
+    }
+
+    .table-scroll {
+      overflow-x: auto;
+      overflow-y: hidden;
+      padding-bottom: 6px;
+      scrollbar-color: rgba(148, 163, 184, 0.78) rgba(226, 232, 240, 0.5);
+      scrollbar-width: thin;
+    }
+
+    .table-scroll::-webkit-scrollbar {
+      height: 12px;
+    }
+
+    .table-scroll::-webkit-scrollbar-track {
+      background: rgba(226, 232, 240, 0.56);
+      border-radius: 999px;
+    }
+
+    .table-scroll::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.82);
+      border-radius: 999px;
+      border: 2px solid rgba(226, 232, 240, 0.56);
+    }
+
+    table {
+      width: 100%;
+      min-width: var(--table-min-width);
+      border-collapse: separate;
+      border-spacing: 0;
+      table-layout: fixed;
+    }
+
+    thead {
+      background: #fbfcfe;
+    }
+
+    th,
+    td {
+      padding: 0 12px;
+      border-bottom: 1px solid #edf1f6;
+      text-align: left;
+      white-space: nowrap;
+      vertical-align: middle;
+    }
+
+    th {
+      height: 40px;
+      color: var(--text-secondary);
+      font-size: 12px;
+      font-weight: var(--font-weight-semibold);
+    }
+
+    td {
+      height: 48px;
+      font-size: 13px;
+      color: #273246;
+      background: var(--bg-container);
+    }
+
+    th.number,
+    td.number {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      font-family: var(--font-family-mono);
+    }
+
+    .sku-code {
+      color: var(--primary-active);
+      font-family: var(--font-family-mono);
+      font-size: 12px;
+      font-weight: var(--font-weight-semibold);
+    }
+
+    .product-name {
+      display: grid;
+      gap: 3px;
+      min-width: 0;
+    }
+
+    .product-name strong {
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .product-name span {
+      color: var(--text-secondary);
+      font-size: 12px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .warehouse-cell,
+    .owner-cell {
+      display: grid;
+      gap: 3px;
+      min-width: 0;
+    }
+
+    .warehouse-cell span,
+    .owner-cell span {
+      color: var(--text-secondary);
+      font-size: 12px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .operation-group {
+      display: inline-flex;
+      gap: 14px;
+    }
+
+    .op-link {
+      color: #4b78ff;
+      text-decoration: none;
+      font-weight: var(--font-weight-medium);
+    }
+
+    .empty-row td {
+      height: 160px;
+      text-align: center;
+      color: var(--text-secondary);
+      font-size: 14px;
+      background: linear-gradient(180deg, rgba(248, 250, 252, 0.56), rgba(255, 255, 255, 0.92));
+    }
+
+    .table-footer {
+      justify-content: space-between;
+      padding: 12px 14px 14px;
+    }
+
+    .pager {
+      justify-content: flex-end;
+    }
+
+    .page-chip {
+      min-width: 28px;
+      height: 28px;
+      padding: 0 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border-default);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--bg-container);
+      color: var(--text-secondary);
+      font-size: 12px;
+    }
+
+    .page-chip.is-current {
+      border-color: rgba(14, 165, 233, 0.22);
+      background: rgba(14, 165, 233, 0.08);
+      color: var(--primary-active);
+    }
+
+    @media (max-width: 760px) {
+      .page {
+        padding: 16px;
+      }
+
+      h1 {
+        font-size: 28px;
+      }
+
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <section class="page-header">
+      <div class="header-copy">
+        <h1 id="pageTitle">当前库存查询</h1>
+        <div class="page-subtitle" id="pageSubtitle">聚合可售、在库、预占与在途库存，支持按仓库、货主和库存状态快速定位异常 SKU。</div>
+      </div>
+      <div class="header-actions" id="pageHeaderActions"></div>
+    </section>
+
+    <section class="card filter-card">
+      <div class="filter-header">
+        <h2 class="section-title" id="filterSectionTitle">查询筛选区</h2>
+        <button class="ds-button-secondary" id="toggleFilterCollapse" type="button" aria-expanded="false" hidden>展开更多筛选</button>
+      </div>
+      <div class="filter-grid ds-filter-grid" style="--filter-columns: 7; --filter-columns-md: 4; --filter-columns-sm: 1;">
+        <div class="field is-span-2" data-filter-field="keyword">
+          <label for="keywordInput" id="labelKeyword">SKU / 商品名称</label>
+          <input class="ds-input" id="keywordInput" type="text" placeholder="请输入 SKU 或商品名称">
+        </div>
+        <div class="field" data-filter-field="warehouse">
+          <label for="warehouseFilter" id="labelWarehouse">仓库</label>
+          <div class="ds-select" data-custom-select>
+            <select class="ds-select-native" id="warehouseFilter"></select>
+            <button class="ds-select-trigger" type="button" aria-haspopup="listbox" aria-expanded="false">
+              <span class="ds-select-value">全部</span>
+              <span class="ds-select-caret" aria-hidden="true"></span>
+            </button>
+            <div class="ds-select-menu" role="listbox"></div>
+          </div>
+        </div>
+        <div class="field" data-filter-field="owner">
+          <label for="ownerFilter" id="labelOwner">货主</label>
+          <div class="ds-select" data-custom-select>
+            <select class="ds-select-native" id="ownerFilter"></select>
+            <button class="ds-select-trigger" type="button" aria-haspopup="listbox" aria-expanded="false">
+              <span class="ds-select-value">全部</span>
+              <span class="ds-select-caret" aria-hidden="true"></span>
+            </button>
+            <div class="ds-select-menu" role="listbox"></div>
+          </div>
+        </div>
+        <div class="field" data-filter-field="status">
+          <label for="statusFilter" id="labelStatus">库存状态</label>
+          <div class="ds-select" data-custom-select>
+            <select class="ds-select-native" id="statusFilter"></select>
+            <button class="ds-select-trigger" type="button" aria-haspopup="listbox" aria-expanded="false">
+              <span class="ds-select-value">全部</span>
+              <span class="ds-select-caret" aria-hidden="true"></span>
+            </button>
+            <div class="ds-select-menu" role="listbox"></div>
+          </div>
+        </div>
+        <div class="field" data-filter-field="updatedDate">
+          <label for="updatedDateInput" id="labelUpdatedDate">更新时间</label>
+          <input class="date-input" id="updatedDateInput" type="date">
+        </div>
+        <div class="field" data-filter-field="quickFilter">
+          <label for="warningOnlyInput" id="labelQuickFilter">快速筛选</label>
+          <label class="warning-filter" for="warningOnlyInput">
+            <input id="warningOnlyInput" type="checkbox">
+            <span id="labelWarningOnlyText">仅看预警 SKU</span>
+          </label>
+        </div>
+      </div>
+      <div class="filter-footer">
+        <button class="ds-button-secondary" id="resetFiltersButton" type="button">重置</button>
+        <button class="ds-button-primary" id="applyFiltersButton" type="button">查询</button>
+      </div>
+    </section>
+
+    <section class="middle-actions">
+      <div class="header-actions">
+        <button class="ds-button-primary" id="refreshButton" type="button">刷新数据</button>
+        <button class="ds-button-secondary" id="exportButton" type="button">导出结果</button>
+      </div>
+    </section>
+
+    <section class="card list-card">
+      <div class="tabs" id="statusTabs" aria-label="库存状态筛选"></div>
+
+      <div class="list-toolbar">
+        <div class="toolbar-left">
+          <span class="toolbar-note" id="resultNote">当前命中 0 个 SKU</span>
+        </div>
+        <div class="toolbar-right">
+          <span class="toolbar-chip" id="lastUpdatedChip">数据更新于 2026-03-25 10:20</span>
+          <button class="ds-button-secondary" id="clearViewButton" type="button">清空筛选</button>
+        </div>
+      </div>
+
+      <div class="table-shell">
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th id="tableHeadSku" style="width:132px;">SKU</th>
+                <th id="tableHeadProductName" style="width:244px;">商品名称</th>
+                <th id="tableHeadOwner" style="width:176px;">货主</th>
+                <th id="tableHeadWarehouse" style="width:176px;">仓库</th>
+                <th id="tableHeadSellable" style="width:112px;" class="number">可售库存</th>
+                <th id="tableHeadOnHand" style="width:112px;" class="number">在库库存</th>
+                <th id="tableHeadReserved" style="width:112px;" class="number">预占库存</th>
+                <th id="tableHeadIncoming" style="width:112px;" class="number">在途库存</th>
+                <th id="tableHeadSafetyStock" style="width:112px;" class="number">安全库存</th>
+                <th id="tableHeadInventoryStatus" style="width:120px;">库存状态</th>
+                <th id="tableHeadUpdatedAt" style="width:170px;">最近更新时间</th>
+                <th id="tableHeadActions" style="width:168px;">操作</th>
+              </tr>
+            </thead>
+            <tbody id="tableBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="table-footer">
+        <div class="footer-note" id="footerSummary">共 0 个 SKU / 可售库存 0 / 在途库存 0 / 预警 SKU 0</div>
+        <div class="pager" aria-label="分页">
+          <span class="page-chip">上一页</span>
+          <span class="page-chip is-current">1</span>
+          <span class="page-chip">2</span>
+          <span class="page-chip">下一页</span>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="../../../assets/scripts/list-page-config-runtime.js"></script>
+  <script src="../../../assets/scripts/page-config-helper.js"></script>
+  <script src="../../../assets/scripts/filter-layout-config-helper.js"></script>
+  <script src="../../../assets/scripts/filter-collapse-helper.js"></script>
+  <script>
+    const rows = [
+      {
+        sku: "SKU-US-41021",
+        productName: "磁吸充电宝 10000mAh 黑色",
+        productMeta: "平台 SKU: MAG-10K-BK",
+        owner: "Anker US",
+        ownerMeta: "货主编码: OWN-001",
+        warehouse: "洛杉矶海外仓",
+        warehouseMeta: "库区 A-01",
+        sellable: 186,
+        onHand: 212,
+        reserved: 18,
+        incoming: 60,
+        safetyStock: 120,
+        status: "IN_STOCK",
+        updatedAt: "2026-03-25 09:12"
+      },
+      {
+        sku: "SKU-EU-24109",
+        productName: "折叠支架手机壳 iPhone 16 Pro",
+        productMeta: "平台 SKU: CASE-16P-BL",
+        owner: "EU Accessories",
+        ownerMeta: "货主编码: OWN-014",
+        warehouse: "德国退货仓",
+        warehouseMeta: "库区 B-07",
+        sellable: 24,
+        onHand: 28,
+        reserved: 2,
+        incoming: 0,
+        safetyStock: 40,
+        status: "LOW_STOCK",
+        updatedAt: "2026-03-25 08:46"
+      },
+      {
+        sku: "SKU-CN-88432",
+        productName: "蓝牙耳机 ANC 旗舰版",
+        productMeta: "平台 SKU: ANC-PRO-WH",
+        owner: "深圳自营",
+        ownerMeta: "货主编码: OWN-021",
+        warehouse: "深圳前置仓",
+        warehouseMeta: "库区 C-03",
+        sellable: 0,
+        onHand: 14,
+        reserved: 14,
+        incoming: 96,
+        safetyStock: 80,
+        status: "RESERVED",
+        updatedAt: "2026-03-25 10:02"
+      },
+      {
+        sku: "SKU-CN-11805",
+        productName: "65W 氮化镓充电器",
+        productMeta: "平台 SKU: GAN-65W-WH",
+        owner: "深圳自营",
+        ownerMeta: "货主编码: OWN-021",
+        warehouse: "华东保税仓",
+        warehouseMeta: "库区 D-11",
+        sellable: 9,
+        onHand: 15,
+        reserved: 3,
+        incoming: 120,
+        safetyStock: 30,
+        status: "LOW_STOCK",
+        updatedAt: "2026-03-24 18:25"
+      },
+      {
+        sku: "SKU-US-33087",
+        productName: "运动相机 4K 双屏版",
+        productMeta: "平台 SKU: CAM-4K-DS",
+        owner: "US Marketplace",
+        ownerMeta: "货主编码: OWN-007",
+        warehouse: "洛杉矶海外仓",
+        warehouseMeta: "库区 A-18",
+        sellable: 0,
+        onHand: 0,
+        reserved: 0,
+        incoming: 36,
+        safetyStock: 24,
+        status: "OUT_OF_STOCK",
+        updatedAt: "2026-03-25 07:58"
+      },
+      {
+        sku: "SKU-UK-90177",
+        productName: "智能手表硅胶表带 42mm",
+        productMeta: "平台 SKU: WATCH-42-BK",
+        owner: "UK Flagship",
+        ownerMeta: "货主编码: OWN-032",
+        warehouse: "英国中转仓",
+        warehouseMeta: "库区 E-05",
+        sellable: 142,
+        onHand: 148,
+        reserved: 4,
+        incoming: 18,
+        safetyStock: 60,
+        status: "IN_STOCK",
+        updatedAt: "2026-03-25 08:20"
+      },
+      {
+        sku: "SKU-CN-51063",
+        productName: "便携投影仪 mini",
+        productMeta: "平台 SKU: PJ-MINI-GY",
+        owner: "深圳自营",
+        ownerMeta: "货主编码: OWN-021",
+        warehouse: "华东保税仓",
+        warehouseMeta: "库区 F-02",
+        sellable: 58,
+        onHand: 63,
+        reserved: 3,
+        incoming: 0,
+        safetyStock: 35,
+        status: "IN_STOCK",
+        updatedAt: "2026-03-24 21:40"
+      },
+      {
+        sku: "SKU-EU-67114",
+        productName: "USB-C 多口拓展坞 8 合 1",
+        productMeta: "平台 SKU: HUB-8IN1-SL",
+        owner: "EU Accessories",
+        ownerMeta: "货主编码: OWN-014",
+        warehouse: "德国退货仓",
+        warehouseMeta: "库区 B-03",
+        sellable: 0,
+        onHand: 0,
+        reserved: 0,
+        incoming: 12,
+        safetyStock: 20,
+        status: "OUT_OF_STOCK",
+        updatedAt: "2026-03-23 16:08"
+      }
+    ];
+
+    const statusMeta = {
+      ALL: { label: "全部" },
+      IN_STOCK: { label: "库存正常", tagClass: "is-in-stock" },
+      LOW_STOCK: { label: "库存不足", tagClass: "is-low-stock" },
+      OUT_OF_STOCK: { label: "缺货", tagClass: "is-out-of-stock" },
+      RESERVED: { label: "已预占", tagClass: "is-reserved" }
+    };
+
+    const numberFormatter = new Intl.NumberFormat("zh-CN");
+
+    const state = {
+      activeTab: "ALL",
+      lastUpdatedAt: "2026-03-25 10:20"
+    };
+
+    const summaryGrid = document.getElementById("summaryGrid");
+    const statusTabs = document.getElementById("statusTabs");
+    const tableBody = document.getElementById("tableBody");
+    const footerSummary = document.getElementById("footerSummary");
+    const resultNote = document.getElementById("resultNote");
+    const lastUpdatedChip = document.getElementById("lastUpdatedChip");
+
+    const keywordInput = document.getElementById("keywordInput");
+    const warehouseFilter = document.getElementById("warehouseFilter");
+    const ownerFilter = document.getElementById("ownerFilter");
+    const statusFilter = document.getElementById("statusFilter");
+    const updatedDateInput = document.getElementById("updatedDateInput");
+    const warningOnlyInput = document.getElementById("warningOnlyInput");
+    const customSelectRoots = Array.from(document.querySelectorAll("[data-custom-select]"));
+
+    function formatNumber(value) {
+      return numberFormatter.format(value);
+    }
+
+    function setSelectOptions(selectElement, options, emptyLabel = "全部") {
+      selectElement.innerHTML = `<option value="">${emptyLabel}</option>` +
+        options.map((option) => `<option value="${option.value}">${option.label}</option>`).join("");
+      renderCustomSelect(selectElement);
+    }
+
+    function setCustomSelectOpen(targetRoot, isOpen) {
+      customSelectRoots.forEach((root) => {
+        const shouldOpen = root === targetRoot ? isOpen : false;
+        root.classList.toggle("is-open", shouldOpen);
+        root.querySelector(".ds-select-trigger").setAttribute("aria-expanded", shouldOpen ? "true" : "false");
+      });
+    }
+
+    function renderCustomSelect(select) {
+      const root = select.closest("[data-custom-select]");
+      if (!root) {
+        return;
+      }
+
+      const triggerValue = root.querySelector(".ds-select-value");
+      const menu = root.querySelector(".ds-select-menu");
+      const selectedOption = select.options[select.selectedIndex] || select.options[0];
+      triggerValue.textContent = selectedOption ? selectedOption.textContent : "全部";
+      triggerValue.classList.remove("is-placeholder");
+
+      menu.innerHTML = Array.from(select.options).map((option) => {
+        const isSelected = option.value === select.value || (!select.value && option.index === 0);
+        return `
+          <button class="ds-select-option ${isSelected ? "is-selected" : ""}" type="button" role="option" aria-selected="${isSelected ? "true" : "false"}" data-value="${option.value}">
+            <span class="ds-select-option-check" aria-hidden="true">✓</span>
+            <span>${option.textContent}</span>
+          </button>
+        `;
+      }).join("");
+
+      root.querySelectorAll("[data-value]").forEach((item) => {
+        item.addEventListener("click", () => {
+          const nextValue = item.dataset.value;
+          if (select.value !== nextValue) {
+            select.value = nextValue;
+            select.dispatchEvent(new Event("change", { bubbles: true }));
+          }
+          renderCustomSelect(select);
+          setCustomSelectOpen(root, false);
+        });
+      });
+    }
+
+    function initCustomSelects() {
+      customSelectRoots.forEach((root) => {
+        const trigger = root.querySelector(".ds-select-trigger");
+        const select = root.querySelector(".ds-select-native");
+
+        trigger.addEventListener("click", () => {
+          const willOpen = !root.classList.contains("is-open");
+          setCustomSelectOpen(root, willOpen);
+        });
+
+        trigger.addEventListener("keydown", (event) => {
+          if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            const willOpen = !root.classList.contains("is-open");
+            setCustomSelectOpen(root, willOpen);
+          }
+
+          if (event.key === "Escape") {
+            setCustomSelectOpen(null, false);
+          }
+        });
+
+        select.addEventListener("change", () => {
+          renderCustomSelect(select);
+        });
+      });
+
+      document.addEventListener("click", (event) => {
+        if (!event.target.closest("[data-custom-select]")) {
+          setCustomSelectOpen(null, false);
+        }
+      });
+    }
+
+    function getBaseFilteredRows() {
+      const keyword = keywordInput.value.trim().toLowerCase();
+      const warehouse = warehouseFilter.value;
+      const owner = ownerFilter.value;
+      const status = statusFilter.value;
+      const updatedDate = updatedDateInput.value;
+      const warningOnly = warningOnlyInput.checked;
+
+      return rows.filter((row) => {
+        if (keyword) {
+          const target = `${row.sku} ${row.productName} ${row.productMeta}`.toLowerCase();
+          if (!target.includes(keyword)) {
+            return false;
+          }
+        }
+
+        if (warehouse && row.warehouse !== warehouse) {
+          return false;
+        }
+
+        if (owner && row.owner !== owner) {
+          return false;
+        }
+
+        if (status && row.status !== status) {
+          return false;
+        }
+
+        if (updatedDate && !row.updatedAt.startsWith(updatedDate)) {
+          return false;
+        }
+
+        if (warningOnly && !["LOW_STOCK", "OUT_OF_STOCK"].includes(row.status)) {
+          return false;
+        }
+
+        return true;
+      });
+    }
+
+    function getVisibleRows() {
+      const baseRows = getBaseFilteredRows();
+      if (state.activeTab === "ALL") {
+        return baseRows;
+      }
+      return baseRows.filter((row) => row.status === state.activeTab);
+    }
+
+    function renderSummary(rowsToRender) {
+      if (!summaryGrid) {
+        return;
+      }
+
+      const sellableTotal = rowsToRender.reduce((sum, row) => sum + row.sellable, 0);
+      const onHandTotal = rowsToRender.reduce((sum, row) => sum + row.onHand, 0);
+      const incomingTotal = rowsToRender.reduce((sum, row) => sum + row.incoming, 0);
+      const warningCount = rowsToRender.filter((row) => ["LOW_STOCK", "OUT_OF_STOCK"].includes(row.status)).length;
+
+      const cards = [
+        {
+          label: "命中 SKU",
+          value: formatNumber(rowsToRender.length),
+          desc: "当前筛选结果内的库存条目数"
+        },
+        {
+          label: "可售库存",
+          value: formatNumber(sellableTotal),
+          desc: `在库库存 ${formatNumber(onHandTotal)}`
+        },
+        {
+          label: "预警 SKU",
+          value: formatNumber(warningCount),
+          desc: "包含库存不足与缺货条目"
+        },
+        {
+          label: "在途库存",
+          value: formatNumber(incomingTotal),
+          desc: "已下单待到仓的补货数量"
+        }
+      ];
+
+      summaryGrid.innerHTML = cards.map((card) => `
+        <article class="card summary-card">
+          <span class="summary-label">${card.label}</span>
+          <strong class="summary-value">${card.value}</strong>
+          <span class="summary-desc">${card.desc}</span>
+        </article>
+      `).join("");
+    }
+
+    function renderTabs(baseRows) {
+      const tabKeys = ["ALL", "IN_STOCK", "LOW_STOCK", "OUT_OF_STOCK", "RESERVED"];
+      statusTabs.innerHTML = tabKeys.map((tabKey) => {
+        const count = tabKey === "ALL"
+          ? baseRows.length
+          : baseRows.filter((row) => row.status === tabKey).length;
+        const isActive = state.activeTab === tabKey;
+        return `
+          <button class="tab-button ${isActive ? "is-active" : ""}" type="button" data-tab="${tabKey}">
+            <span>${statusMeta[tabKey].label}</span>
+            <span class="tab-count">${formatNumber(count)}</span>
+          </button>
+        `;
+      }).join("");
+
+      statusTabs.querySelectorAll("[data-tab]").forEach((button) => {
+        button.addEventListener("click", () => {
+          state.activeTab = button.dataset.tab;
+          render();
+        });
+      });
+    }
+
+    function renderTable(rowsToRender) {
+      if (!rowsToRender.length) {
+        tableBody.innerHTML = `
+          <tr class="empty-row">
+            <td colspan="12">当前筛选条件下没有匹配的库存记录，请调整筛选项后重试。</td>
+          </tr>
+        `;
+        return;
+      }
+
+      tableBody.innerHTML = rowsToRender.map((row) => `
+        <tr>
+          <td><span class="sku-code">${row.sku}</span></td>
+          <td>
+            <div class="product-name">
+              <strong>${row.productName}</strong>
+              <span>${row.productMeta}</span>
+            </div>
+          </td>
+          <td>
+            <div class="owner-cell">
+              <strong>${row.owner}</strong>
+              <span>${row.ownerMeta}</span>
+            </div>
+          </td>
+          <td>
+            <div class="warehouse-cell">
+              <strong>${row.warehouse}</strong>
+              <span>${row.warehouseMeta}</span>
+            </div>
+          </td>
+          <td class="number">${formatNumber(row.sellable)}</td>
+          <td class="number">${formatNumber(row.onHand)}</td>
+          <td class="number">${formatNumber(row.reserved)}</td>
+          <td class="number">${formatNumber(row.incoming)}</td>
+          <td class="number">${formatNumber(row.safetyStock)}</td>
+          <td><span class="ds-tag ${statusMeta[row.status].tagClass}">${statusMeta[row.status].label}</span></td>
+          <td>${row.updatedAt}</td>
+          <td>
+            <div class="operation-group">
+              <a class="op-link" href="#">查看明细</a>
+              <a class="op-link" href="#">库存流水</a>
+            </div>
+          </td>
+        </tr>
+      `).join("");
+    }
+
+    function renderFooter(rowsToRender) {
+      const sellableTotal = rowsToRender.reduce((sum, row) => sum + row.sellable, 0);
+      const incomingTotal = rowsToRender.reduce((sum, row) => sum + row.incoming, 0);
+      const warningCount = rowsToRender.filter((row) => ["LOW_STOCK", "OUT_OF_STOCK"].includes(row.status)).length;
+
+      footerSummary.textContent = `共 ${formatNumber(rowsToRender.length)} 个 SKU / 可售库存 ${formatNumber(sellableTotal)} / 在途库存 ${formatNumber(incomingTotal)} / 预警 SKU ${formatNumber(warningCount)}`;
+      resultNote.textContent = `当前命中 ${formatNumber(rowsToRender.length)} 个 SKU`;
+      lastUpdatedChip.textContent = `数据更新于 ${state.lastUpdatedAt}`;
+    }
+
+    function render() {
+      const baseRows = getBaseFilteredRows();
+      const visibleRows = getVisibleRows();
+      renderSummary(visibleRows);
+      renderTabs(baseRows);
+      renderTable(visibleRows);
+      renderFooter(visibleRows);
+    }
+
+    function resetFilters() {
+      keywordInput.value = "";
+      warehouseFilter.value = "";
+      ownerFilter.value = "";
+      statusFilter.value = "";
+      updatedDateInput.value = "";
+      warningOnlyInput.checked = false;
+      state.activeTab = "ALL";
+      render();
+    }
+
+    function exportRows() {
+      const visibleRows = getVisibleRows();
+      const headers = ["SKU", "商品名称", "货主", "仓库", "可售库存", "在库库存", "预占库存", "在途库存", "安全库存", "库存状态", "最近更新时间"];
+      const lines = [
+        headers.join(","),
+        ...visibleRows.map((row) => [
+          row.sku,
+          row.productName,
+          row.owner,
+          row.warehouse,
+          row.sellable,
+          row.onHand,
+          row.reserved,
+          row.incoming,
+          row.safetyStock,
+          statusMeta[row.status].label,
+          row.updatedAt
+        ].map((cell) => `"${String(cell).replaceAll("\"", "\"\"")}"`).join(","))
+      ];
+
+      const blob = new Blob(["\uFEFF" + lines.join("\n")], { type: "text/csv;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "current-inventory.csv";
+      link.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function refreshData() {
+      state.lastUpdatedAt = new Date().toLocaleString("zh-CN", {
+        hour12: false
+      }).replace(/\//g, "-");
+      render();
+    }
+
+    let filterCollapseController = null;
+    const filterLayoutConfig = window.FilterLayoutConfigHelper.create({
+      gridSelector: ".filter-grid",
+      fields: [
+        { key: "keyword", label: "SKU / 商品名称" },
+        { key: "warehouse", label: "仓库" },
+        { key: "owner", label: "货主" },
+        { key: "status", label: "库存状态" },
+        { key: "updatedDate", label: "更新时间" },
+        { key: "quickFilter", label: "快速筛选" }
+      ],
+      onLayoutChange() {
+        if (filterCollapseController) {
+          filterCollapseController.refresh();
+        }
+      }
+    });
+
+    window.PageConfigHelper.init({
+      pageKey: "current-inventory-list",
+      buttonContainerSelector: "#pageHeaderActions",
+      title: "字段配置",
+      subtitle: "修改标题、筛选字段、按钮和表头文案后，页面会立即展示新的配置结果。",
+      sections: [
+        {
+          id: "page-info",
+          title: "页面信息",
+          description: "维护页面标题与筛选区标题。",
+          fields: [
+            {
+              key: "pageTitle",
+              label: "页面标题",
+              apply(value) {
+                document.getElementById("pageTitle").textContent = value;
+                document.title = `${value} Demo`;
+              },
+              read() {
+                return document.getElementById("pageTitle").textContent.trim();
+              }
+            },
+            { key: "pageSubtitle", label: "页面说明", selector: "#pageSubtitle" },
+            { key: "filterSectionTitle", label: "筛选区标题", selector: "#filterSectionTitle" }
+          ]
+        },
+        {
+          id: "filter-fields",
+          title: "筛选字段",
+          description: "维护查询筛选区内各字段名称。",
+          fields: [
+            { key: "labelKeyword", label: "SKU / 商品名称", selector: "#labelKeyword" },
+            { key: "labelWarehouse", label: "仓库", selector: "#labelWarehouse" },
+            { key: "labelOwner", label: "货主", selector: "#labelOwner" },
+            { key: "labelStatus", label: "库存状态", selector: "#labelStatus" },
+            { key: "labelUpdatedDate", label: "更新时间", selector: "#labelUpdatedDate" },
+            { key: "labelQuickFilter", label: "快速筛选", selector: "#labelQuickFilter" },
+            { key: "labelWarningOnlyText", label: "仅看预警 SKU", selector: "#labelWarningOnlyText" }
+          ]
+        },
+        ...filterLayoutConfig.sections,
+        {
+          id: "actions",
+          title: "按钮文案",
+          description: "维护筛选和操作区按钮名称。",
+          fields: [
+            { key: "refreshButton", label: "刷新按钮", selector: "#refreshButton" },
+            { key: "exportButton", label: "导出按钮", selector: "#exportButton" },
+            { key: "resetFiltersButton", label: "重置按钮", selector: "#resetFiltersButton" },
+            { key: "applyFiltersButton", label: "查询按钮", selector: "#applyFiltersButton" },
+            { key: "clearViewButton", label: "清空筛选按钮", selector: "#clearViewButton" }
+          ]
+        },
+        {
+          id: "table-heads",
+          title: "表格表头",
+          description: "维护列表表头文案。",
+          fields: [
+            { key: "tableHeadSku", label: "SKU", selector: "#tableHeadSku" },
+            { key: "tableHeadProductName", label: "商品名称", selector: "#tableHeadProductName" },
+            { key: "tableHeadOwner", label: "货主", selector: "#tableHeadOwner" },
+            { key: "tableHeadWarehouse", label: "仓库", selector: "#tableHeadWarehouse" },
+            { key: "tableHeadSellable", label: "可售库存", selector: "#tableHeadSellable" },
+            { key: "tableHeadOnHand", label: "在库库存", selector: "#tableHeadOnHand" },
+            { key: "tableHeadReserved", label: "预占库存", selector: "#tableHeadReserved" },
+            { key: "tableHeadIncoming", label: "在途库存", selector: "#tableHeadIncoming" },
+            { key: "tableHeadSafetyStock", label: "安全库存", selector: "#tableHeadSafetyStock" },
+            { key: "tableHeadInventoryStatus", label: "库存状态", selector: "#tableHeadInventoryStatus" },
+            { key: "tableHeadUpdatedAt", label: "最近更新时间", selector: "#tableHeadUpdatedAt" },
+            { key: "tableHeadActions", label: "操作", selector: "#tableHeadActions" }
+          ]
+        }
+      ]
+    });
+
+    document.getElementById("applyFiltersButton").addEventListener("click", render);
+    document.getElementById("resetFiltersButton").addEventListener("click", resetFilters);
+    document.getElementById("clearViewButton").addEventListener("click", resetFilters);
+    document.getElementById("exportButton").addEventListener("click", exportRows);
+    document.getElementById("refreshButton").addEventListener("click", refreshData);
+
+    keywordInput.addEventListener("keydown", (event) => {
+      if (event.key === "Enter") {
+        render();
+      }
+    });
+
+    document.body.classList.toggle("is-embedded", new URLSearchParams(window.location.search).get("embed") === "1");
+
+    setSelectOptions(
+      warehouseFilter,
+      [...new Set(rows.map((row) => row.warehouse))].map((warehouse) => ({
+        value: warehouse,
+        label: warehouse
+      }))
+    );
+    setSelectOptions(
+      ownerFilter,
+      [...new Set(rows.map((row) => row.owner))].map((owner) => ({
+        value: owner,
+        label: owner
+      }))
+    );
+    setSelectOptions(
+      statusFilter,
+      Object.entries(statusMeta)
+        .filter(([key]) => key !== "ALL")
+        .map(([key, meta]) => ({
+          value: key,
+          label: meta.label
+        }))
+    );
+
+    initCustomSelects();
+
+    filterCollapseController = window.FilterCollapseHelper.init({
+      rootSelector: ".filter-card",
+      gridSelector: ".filter-grid",
+      toggleSelector: "#toggleFilterCollapse",
+      collapsedLabel: "展开更多筛选",
+      expandedLabel: "收起筛选"
+    });
+
+    render();
+  </script>
+</body>
+</html>

@@ -1,0 +1,1170 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>跨境 ERP 壳层</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%230EA5E9'/%3E%3Cpath d='M18 16h28v8H18zm0 14h20v6H18zm0 12h28v6H18z' fill='white'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../../assets/styles/ui-foundation.css">
+  <style>
+    :root {
+      --sidebar-width: 248px;
+      --sidebar-collapsed-width: 76px;
+      --sidebar-bg: linear-gradient(180deg, #ffffff 0%, #f7fbff 100%);
+      --workspace-bg:
+        radial-gradient(circle at top left, rgba(14, 165, 233, 0.08), transparent 22%),
+        linear-gradient(180deg, #f5f7fb 0%, #eef3f9 100%);
+      --frame-radius: 18px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--workspace-bg);
+      color: var(--text-primary);
+      font-family: var(--font-family-base);
+      overflow: hidden;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    button {
+      font: inherit;
+    }
+
+    .app-shell {
+      --sidebar-current-width: var(--sidebar-width);
+      min-height: 100vh;
+    }
+
+    .app-shell.is-collapsed {
+      --sidebar-current-width: var(--sidebar-collapsed-width);
+    }
+
+    .app-shell.is-mobile {
+      --sidebar-current-width: 0px;
+    }
+
+    .sidebar-scrim {
+      position: fixed;
+      inset: 0;
+      border: 0;
+      background: rgba(15, 23, 42, 0.36);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 180ms ease;
+      z-index: calc(var(--z-drawer) - 1);
+    }
+
+    .app-shell.is-mobile.sidebar-open .sidebar-scrim {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .sidebar {
+      position: fixed;
+      inset: 0 auto 0 0;
+      width: var(--sidebar-current-width);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      padding: 18px 14px 14px;
+      background: var(--sidebar-bg);
+      border-right: 1px solid rgba(203, 213, 225, 0.72);
+      box-shadow: 16px 0 32px rgba(15, 23, 42, 0.04);
+      transition: width 180ms ease, transform 180ms ease;
+      z-index: var(--z-drawer);
+    }
+
+    .app-shell.is-mobile .sidebar {
+      width: min(264px, calc(100vw - 48px));
+      transform: translateX(-100%);
+    }
+
+    .app-shell.is-mobile.sidebar-open .sidebar {
+      transform: translateX(0);
+    }
+
+    .brand {
+      display: grid;
+      gap: 10px;
+      padding: 2px 4px 18px;
+      border-bottom: 1px solid var(--border-default);
+    }
+
+    .brand-badge,
+    .surface-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      width: fit-content;
+      padding: 6px 10px;
+      border-radius: 999px;
+      font-size: var(--font-size-12);
+      font-weight: var(--font-weight-semibold);
+    }
+
+    .brand-badge {
+      background: rgba(14, 165, 233, 0.12);
+      color: var(--primary-active);
+      max-width: 100%;
+    }
+
+    .brand-mark,
+    .menu-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex: 0 0 auto;
+      font-weight: 700;
+    }
+
+    .brand-mark {
+      width: 28px;
+      height: 28px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, rgba(14, 165, 233, 0.92), rgba(56, 189, 248, 0.56));
+      color: #fff;
+      font-size: 11px;
+    }
+
+    .brand-copy strong {
+      display: block;
+      margin-bottom: 4px;
+      font-size: var(--font-size-16);
+      line-height: 1.2;
+    }
+
+    .brand-badge-text {
+      white-space: nowrap;
+    }
+
+    .brand-copy span,
+    .menu-copy small,
+    .tab-meta,
+    .breadcrumb,
+    .surface-note {
+      color: var(--text-secondary);
+    }
+
+    .sidebar-body {
+      flex: 1;
+      overflow: auto;
+      padding-right: 4px;
+      margin-right: -4px;
+    }
+
+    .sidebar-label {
+      padding: 0 4px;
+      margin-bottom: 10px;
+      color: var(--text-muted);
+      font-size: 11px;
+      font-weight: var(--font-weight-semibold);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .nav-tree {
+      display: grid;
+      gap: 4px;
+      padding: 4px 0;
+    }
+
+    .menu-group {
+      display: grid;
+      gap: 4px;
+    }
+
+    .menu-parent,
+    .menu-child,
+    .icon-button,
+    .tab-link,
+    .menu-caret {
+      transition: 160ms ease;
+    }
+
+    .menu-parent {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      width: 100%;
+      min-height: 40px;
+      padding: 0 12px;
+      border: none;
+      border-radius: 10px;
+      background: transparent;
+      color: var(--text-primary);
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .menu-parent:hover {
+      background: rgba(15, 23, 42, 0.04);
+    }
+
+    .menu-parent.is-disabled {
+      color: var(--text-secondary);
+    }
+
+    .menu-parent.is-disabled:hover {
+      background: transparent;
+    }
+
+    .menu-parent.is-current {
+      color: var(--primary-active);
+    }
+
+    .menu-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      background: transparent;
+      color: var(--text-secondary);
+    }
+
+    .menu-icon svg,
+    .icon-button svg {
+      width: 16px;
+      height: 16px;
+      stroke: currentColor;
+      stroke-width: 1.8;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      fill: none;
+    }
+
+    .menu-parent.is-current .menu-icon {
+      background: rgba(14, 165, 233, 0.12);
+      color: var(--primary-active);
+    }
+
+    .menu-copy {
+      min-width: 0;
+      flex: 1 1 auto;
+    }
+
+    .menu-copy strong {
+      font-size: var(--font-size-14);
+      line-height: 1.2;
+      font-weight: var(--font-weight-medium);
+    }
+
+    .menu-copy small {
+      display: none;
+    }
+
+    .menu-caret {
+      margin-left: auto;
+      color: var(--text-secondary);
+      font-size: 14px;
+      line-height: 1;
+      transform-origin: center;
+    }
+
+    .menu-parent.is-open .menu-caret {
+      transform: rotate(180deg);
+      color: var(--text-primary);
+    }
+
+    .menu-parent.is-current .menu-caret {
+      color: var(--primary-active);
+    }
+
+    .menu-children {
+      display: none;
+      gap: 4px;
+      margin-left: 16px;
+      padding-left: 14px;
+      border-left: 1px solid rgba(226, 232, 240, 0.96);
+    }
+
+    .menu-children.is-open {
+      display: grid;
+    }
+
+    .menu-child {
+      position: relative;
+      display: flex;
+      align-items: center;
+      min-height: 36px;
+      padding: 0 12px;
+      border-radius: 8px;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: var(--font-size-13);
+      font-weight: var(--font-weight-medium);
+    }
+
+    .menu-child:hover {
+      background: rgba(15, 23, 42, 0.04);
+      color: var(--text-primary);
+    }
+
+    .menu-child.is-active {
+      background: rgba(14, 165, 233, 0.12);
+      color: var(--primary-active);
+      font-weight: var(--font-weight-semibold);
+    }
+
+    .menu-child.is-active::before {
+      content: "";
+      position: absolute;
+      left: -16px;
+      top: 7px;
+      bottom: 7px;
+      width: 3px;
+      border-radius: 999px;
+      background: var(--primary);
+    }
+
+    .sidebar-foot {
+      padding-top: 12px;
+      border-top: 1px solid var(--border-default);
+    }
+
+    .surface-chip {
+      background: rgba(15, 23, 42, 0.04);
+      color: var(--text-secondary);
+    }
+
+    .surface-note {
+      margin-top: 10px;
+      font-size: var(--font-size-12);
+      line-height: 1.6;
+    }
+
+    .workspace {
+      min-height: 100vh;
+      margin-left: var(--sidebar-current-width);
+      display: flex;
+      flex-direction: column;
+      transition: margin-left 180ms ease;
+    }
+
+    .compact-topbar {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 12px;
+      min-height: 58px;
+      padding: 10px 16px;
+      border-bottom: 1px solid rgba(226, 232, 240, 0.92);
+      background: rgba(255, 255, 255, 0.88);
+      backdrop-filter: blur(18px);
+    }
+
+    .topbar-left,
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .icon-button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 36px;
+      height: 36px;
+      border: 1px solid var(--border-default);
+      border-radius: 10px;
+      background: #fff;
+      color: var(--text-primary);
+      cursor: pointer;
+    }
+
+    .icon-button:hover,
+    .tab-link:hover {
+      background: var(--bg-subtle);
+    }
+
+    .breadcrumb {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      padding: 0 2px;
+      font-size: var(--font-size-13);
+      white-space: nowrap;
+    }
+
+    .breadcrumb strong {
+      color: var(--text-primary);
+      font-size: var(--font-size-14);
+    }
+
+    .workspace-tabs {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      overflow: auto hidden;
+      padding: 2px;
+    }
+
+    .tab-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      height: var(--workbench-tab-height);
+      padding: 0 14px;
+      border: 1px solid transparent;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.72);
+      color: var(--text-secondary);
+      white-space: nowrap;
+      flex: 0 0 auto;
+    }
+
+    .tab-link.is-active {
+      background: #fff;
+      color: var(--primary-active);
+      border-color: rgba(14, 165, 233, 0.2);
+      box-shadow: 0 10px 22px rgba(14, 165, 233, 0.08);
+    }
+
+    .tab-close {
+      color: var(--text-muted);
+      font-size: 14px;
+      line-height: 1;
+    }
+
+    .workspace-main {
+      flex: 1;
+      min-height: 0;
+      padding: 12px;
+      display: flex;
+    }
+
+    .frame-panel {
+      flex: 1;
+      min-width: 0;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      border: 1px solid rgba(226, 232, 240, 0.92);
+      border-radius: var(--frame-radius);
+      overflow: hidden;
+      background: rgba(255, 255, 255, 0.78);
+      box-shadow: 0 18px 34px rgba(15, 23, 42, 0.05);
+    }
+
+    .frame-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 14px;
+      border-bottom: 1px solid rgba(226, 232, 240, 0.88);
+      background: linear-gradient(180deg, rgba(248, 250, 252, 0.96), rgba(255, 255, 255, 0.98));
+    }
+
+    .frame-title strong {
+      display: block;
+      margin-bottom: 4px;
+      font-size: var(--font-size-14);
+      line-height: 1.2;
+    }
+
+    .frame-title span {
+      color: var(--text-secondary);
+      font-size: var(--font-size-12);
+    }
+
+    .frame-tag {
+      display: inline-flex;
+      align-items: center;
+      height: 30px;
+      padding: 0 12px;
+      border-radius: 999px;
+      background: rgba(14, 165, 233, 0.12);
+      color: var(--primary-active);
+      font-size: var(--font-size-12);
+      font-weight: var(--font-weight-semibold);
+    }
+
+    .content-frame {
+      width: 100%;
+      height: 100%;
+      border: 0;
+      background: #fff;
+      flex: 1;
+    }
+
+    .app-shell.is-collapsed:not(.is-mobile) .brand-copy,
+    .app-shell.is-collapsed:not(.is-mobile) .sidebar-label,
+    .app-shell.is-collapsed:not(.is-mobile) .menu-copy,
+    .app-shell.is-collapsed:not(.is-mobile) .menu-caret,
+    .app-shell.is-collapsed:not(.is-mobile) .menu-children,
+    .app-shell.is-collapsed:not(.is-mobile) .surface-note {
+      display: none;
+    }
+
+    .app-shell.is-collapsed:not(.is-mobile) .nav-tree {
+      justify-items: center;
+    }
+
+    .app-shell.is-collapsed:not(.is-mobile) .brand-badge-text {
+      display: none;
+    }
+
+    .app-shell.is-collapsed:not(.is-mobile) .brand-badge {
+      padding: 6px;
+      border-radius: 14px;
+    }
+
+    .app-shell.is-collapsed:not(.is-mobile) .menu-parent {
+      width: 48px;
+      padding: 0;
+      justify-content: center;
+    }
+
+    .app-shell.is-collapsed:not(.is-mobile) .menu-parent.is-current {
+      background: rgba(14, 165, 233, 0.12);
+    }
+
+    .app-shell.is-collapsed:not(.is-mobile) .brand,
+    .app-shell.is-collapsed:not(.is-mobile) .surface-chip {
+      justify-content: center;
+    }
+
+    .app-shell.is-collapsed:not(.is-mobile) .brand {
+      justify-items: center;
+    }
+
+    @media (max-width: 860px) {
+      body {
+        overflow: auto;
+      }
+
+      .workspace {
+        margin-left: 0;
+      }
+
+      .compact-topbar {
+        grid-template-columns: 1fr;
+        justify-items: stretch;
+      }
+
+      .topbar-left,
+      .topbar-right {
+        width: 100%;
+        justify-content: space-between;
+      }
+
+      .workspace-main {
+        min-height: calc(100vh - 150px);
+        padding: 10px;
+      }
+
+      .frame-head {
+        flex-wrap: wrap;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell" id="app-shell">
+    <button class="sidebar-scrim" type="button" aria-label="关闭侧边导航" data-close-sidebar></button>
+
+    <aside class="sidebar" aria-label="左侧菜单栏">
+      <div class="brand">
+        <div class="brand-badge">
+          <span class="brand-mark">ERP</span>
+          <span class="brand-badge-text">跨境 ERP 系统</span>
+        </div>
+        <div class="brand-copy">
+          <strong>系统工作台</strong>
+          <span id="shellContext">模块上下文</span>
+        </div>
+      </div>
+
+      <div class="sidebar-body">
+        <div class="sidebar-label">ERP 菜单</div>
+        <nav class="nav-tree" id="sidebarTree" aria-label="跨境 ERP 模块导航"></nav>
+      </div>
+
+      <div class="sidebar-foot">
+        <span class="surface-chip">Workbench</span>
+        <div class="surface-note">当前页面运行在跨境 ERP 壳层下，模块高亮、工作区标签和内容区都由壳层视图配置驱动。</div>
+      </div>
+    </aside>
+
+    <main class="workspace">
+      <header class="compact-topbar">
+        <div class="topbar-left">
+          <button class="icon-button" type="button" aria-label="切换侧边导航" aria-expanded="true" data-sidebar-toggle>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M5 7h14"></path>
+              <path d="M5 12h14"></path>
+              <path d="M5 17h14"></path>
+            </svg>
+          </button>
+          <div class="breadcrumb" id="breadcrumbTrail">
+            <span>跨境 ERP</span>
+          </div>
+        </div>
+
+        <nav class="workspace-tabs" id="workspaceTabs" aria-label="多标签工作区"></nav>
+
+        <div class="topbar-right">
+          <span class="surface-chip">跨境 ERP</span>
+          <span class="surface-chip" id="moduleChip">当前模块</span>
+        </div>
+      </header>
+
+      <div class="workspace-main">
+        <section class="frame-panel" aria-label="采购计划列表内容区">
+          <div class="frame-head">
+            <div class="frame-title">
+              <strong id="frameTitle">内容页标题</strong>
+              <span id="frameDescription">内容页描述</span>
+            </div>
+            <span class="frame-tag" id="frameTag">跨境 ERP / 模块 / 页面</span>
+          </div>
+          <iframe class="content-frame" id="contentFrame" src="about:blank" title="ERP 内容页面"></iframe>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    const shellViews = {
+      productList: {
+        documentTitle: "商品列表 - 跨境 ERP 壳层",
+        shellContext: "商品模块 / 商品列表",
+        moduleChip: "商品模块",
+        breadcrumb: ["跨境 ERP", "商品", "商品列表"],
+        frameTitle: "商品列表",
+        frameDescription: "当前内容区承载 SKU 商品列表，支持查询筛选、状态切换、批量启停用和列设置。",
+        frameTag: "跨境 ERP / 商品 / 商品列表",
+        contentSrc: "../../cases/product/preview/product-list.html?embed=1",
+        contentTitle: "商品列表页面",
+        activeTabKey: "product-list",
+        activeParentKey: "product",
+        activeMenuKey: "product-list",
+        openMenuKeys: ["product"],
+        workspaceTabs: [
+          { key: "home", label: "首页", meta: "Dashboard", href: "./index.html" },
+          { key: "product-list", label: "商品列表", meta: "Product", href: "./erp-shell.html?view=productList" }
+        ]
+      },
+      purchasePlan: {
+        documentTitle: "采购计划 - 跨境 ERP 壳层",
+        shellContext: "采购模块 / 采购计划",
+        moduleChip: "采购模块",
+        breadcrumb: ["跨境 ERP", "采购", "采购计划"],
+        frameTitle: "采购计划单列表",
+        frameDescription: "当前内容区承载采购计划单列表，运行在跨境 ERP 壳层下，保留查询筛选、双状态展示、批量处理与字段配置交互。",
+        frameTag: "跨境 ERP / 采购 / 采购计划",
+        contentSrc: "../../cases/purchase-plan/preview/purchase-plan.html?embed=1",
+        contentTitle: "采购计划单列表页面",
+        activeTabKey: "purchase-plan",
+        activeParentKey: "procurement",
+        activeMenuKey: "purchase-plan",
+        openMenuKeys: ["procurement"],
+        workspaceTabs: [
+          { key: "home", label: "首页", meta: "Dashboard", href: "./index.html" },
+          { key: "purchase-plan", label: "采购计划", meta: "Workbench", href: "./erp-shell.html?view=purchasePlan" }
+        ]
+      },
+      purchasePlanCreate: {
+        documentTitle: "新增采购计划单 - 跨境 ERP 壳层",
+        shellContext: "采购模块 / 采购计划 / 新增",
+        moduleChip: "采购模块",
+        breadcrumb: ["跨境 ERP", "采购", "采购计划", "新增采购计划单"],
+        frameTitle: "新增采购计划单",
+        frameDescription: "当前内容区承载采购计划单表单页，支持基础信息录入、行级供应商管理、草稿保存与提交审核。",
+        frameTag: "跨境 ERP / 采购 / 采购计划 / 新增",
+        contentSrc: "../../cases/purchase-plan/preview/purchase-plan-create.html?embed=1",
+        contentTitle: "新增采购计划单页面",
+        activeTabKey: "purchase-plan-create",
+        activeParentKey: "procurement",
+        activeMenuKey: "purchase-plan",
+        openMenuKeys: ["procurement"],
+        workspaceTabs: [
+          { key: "home", label: "首页", meta: "Dashboard", href: "./index.html" },
+          { key: "purchase-plan", label: "采购计划", meta: "Workbench", href: "./erp-shell.html?view=purchasePlan" },
+          { key: "purchase-plan-create", label: "新增采购计划单", meta: "Create", href: "./erp-shell.html?view=purchasePlanCreate" }
+        ]
+      },
+      currentInventory: {
+        documentTitle: "当前库存查询 - 跨境 ERP 壳层",
+        shellContext: "仓储模块 / 当前库存查询",
+        moduleChip: "仓储模块",
+        breadcrumb: ["跨境 ERP", "仓储", "当前库存查询"],
+        frameTitle: "当前库存查询",
+        frameDescription: "当前内容区承载当前库存查询页，统一展示可售、在库、预占与在途库存，并支持仓库与库存状态筛选。",
+        frameTag: "跨境 ERP / 仓储 / 当前库存查询",
+        contentSrc: "../../cases/inventory/preview/current-inventory.html?embed=1",
+        contentTitle: "当前库存查询页面",
+        activeTabKey: "current-inventory",
+        activeParentKey: "warehouse",
+        activeMenuKey: "current-inventory",
+        openMenuKeys: ["warehouse"],
+        workspaceTabs: [
+          { key: "home", label: "首页", meta: "Dashboard", href: "./index.html" },
+          { key: "current-inventory", label: "当前库存查询", meta: "Warehouse", href: "./erp-shell.html?view=currentInventory" }
+        ]
+      },
+      transferOrder: {
+        documentTitle: "调拨单 - 跨境 ERP 壳层",
+        shellContext: "仓储模块 / 调拨单",
+        moduleChip: "仓储模块",
+        breadcrumb: ["跨境 ERP", "仓储", "调拨单"],
+        frameTitle: "调拨单列表",
+        frameDescription: "当前内容区承载调拨单列表，支持按调拨路径、主状态与到货状态筛选，并展示分批收货和结束到货进度。",
+        frameTag: "跨境 ERP / 仓储 / 调拨单",
+        contentSrc: "../../cases/transfer-order/preview/transfer-order.html?embed=1",
+        contentTitle: "调拨单列表页面",
+        activeTabKey: "transfer-order",
+        activeParentKey: "warehouse",
+        activeMenuKey: "transfer-order",
+        openMenuKeys: ["warehouse"],
+        workspaceTabs: [
+          { key: "home", label: "首页", meta: "Dashboard", href: "./index.html" },
+          { key: "transfer-order", label: "调拨单", meta: "Warehouse", href: "./erp-shell.html?view=transferOrder" }
+        ]
+      },
+      transferOrderCreate: {
+        documentTitle: "新建调拨单 - 跨境 ERP 壳层",
+        shellContext: "仓储模块 / 调拨单 / 新建",
+        moduleChip: "仓储模块",
+        breadcrumb: ["跨境 ERP", "仓储", "调拨单", "新建"],
+        frameTitle: "新建调拨单",
+        frameDescription: "当前内容区承载新建调拨单页面，支持填写单头信息、调拨明细并直接写入原型数据。",
+        frameTag: "跨境 ERP / 仓储 / 调拨单 / 新建",
+        contentSrc: "../../cases/transfer-order/preview/transfer-order-create.html?embed=1",
+        contentTitle: "新建调拨单页面",
+        activeTabKey: "transfer-order-create",
+        activeParentKey: "warehouse",
+        activeMenuKey: "transfer-order",
+        openMenuKeys: ["warehouse"],
+        workspaceTabs: [
+          { key: "home", label: "首页", meta: "Dashboard", href: "./index.html" },
+          { key: "transfer-order", label: "调拨单", meta: "Warehouse", href: "./erp-shell.html?view=transferOrder" },
+          { key: "transfer-order-create", label: "新建调拨单", meta: "Create", href: "./erp-shell.html?view=transferOrderCreate" }
+        ]
+      },
+      transferOrderDetail: {
+        documentTitle: "调拨单详情 - 跨境 ERP 壳层",
+        shellContext: "仓储模块 / 调拨单 / 详情",
+        moduleChip: "仓储模块",
+        breadcrumb: ["跨境 ERP", "仓储", "调拨单", "详情"],
+        frameTitle: "调拨单详情",
+        frameDescription: "当前内容区承载调拨单详情页，展示主信息、基础信息、明细与时间线，并根据状态联动收货动作。",
+        frameTag: "跨境 ERP / 仓储 / 调拨单 / 详情",
+        contentSrc: "../../cases/transfer-order/preview/transfer-order-detail.html?embed=1",
+        contentTitle: "调拨单详情页面",
+        activeTabKey: "transfer-order-detail",
+        activeParentKey: "warehouse",
+        activeMenuKey: "transfer-order",
+        openMenuKeys: ["warehouse"],
+        workspaceTabs: [
+          { key: "home", label: "首页", meta: "Dashboard", href: "./index.html" },
+          { key: "transfer-order", label: "调拨单", meta: "Warehouse", href: "./erp-shell.html?view=transferOrder" },
+          { key: "transfer-order-detail", label: "调拨详情", meta: "Detail", href: "./erp-shell.html?view=transferOrderDetail" }
+        ]
+      },
+      transferReceipt: {
+        documentTitle: "调拨收货 - 跨境 ERP 壳层",
+        shellContext: "仓储模块 / 调拨单 / 收货",
+        moduleChip: "仓储模块",
+        breadcrumb: ["跨境 ERP", "仓储", "调拨单", "收货"],
+        frameTitle: "调拨收货",
+        frameDescription: "当前内容区承载调拨收货页，支持按明细录入本次收货数量，并可在部分到货场景下执行结束到货。",
+        frameTag: "跨境 ERP / 仓储 / 调拨单 / 收货",
+        contentSrc: "../../cases/transfer-order/preview/transfer-receipt.html?embed=1",
+        contentTitle: "调拨收货页面",
+        activeTabKey: "transfer-receipt",
+        activeParentKey: "warehouse",
+        activeMenuKey: "transfer-order",
+        openMenuKeys: ["warehouse"],
+        workspaceTabs: [
+          { key: "home", label: "首页", meta: "Dashboard", href: "./index.html" },
+          { key: "transfer-order", label: "调拨单", meta: "Warehouse", href: "./erp-shell.html?view=transferOrder" },
+          { key: "transfer-receipt", label: "调拨收货", meta: "Action", href: "./erp-shell.html?view=transferReceipt" }
+        ]
+      }
+    };
+
+    const shellSearchParams = new URLSearchParams(window.location.search);
+    const currentViewKey = shellSearchParams.get("view") || "purchasePlan";
+    const currentView = shellViews[currentViewKey] || shellViews.purchasePlan;
+
+    const state = {
+      sidebarMenu: [
+        {
+          key: "home",
+          label: "首页",
+          icon: "HM",
+          href: "./index.html"
+        },
+        {
+          key: "product",
+          label: "商品",
+          icon: "SP",
+          children: [
+            {
+              key: "product-list",
+              label: "商品列表",
+              href: "./erp-shell.html?view=productList"
+            }
+          ]
+        },
+        {
+          key: "procurement",
+          label: "采购",
+          icon: "CG",
+          children: [
+            {
+              key: "purchase-plan",
+              label: "采购计划",
+              href: "./erp-shell.html?view=purchasePlan"
+            }
+          ]
+        },
+        {
+          key: "warehouse",
+          label: "仓储",
+          icon: "CC",
+          children: [
+            {
+              key: "transfer-order",
+              label: "调拨单",
+              href: "./erp-shell.html?view=transferOrder"
+            },
+            {
+              key: "current-inventory",
+              label: "当前库存查询",
+              href: "./erp-shell.html?view=currentInventory"
+            }
+          ]
+        },
+        {
+          key: "logistics",
+          label: "物流",
+          icon: "WL",
+          href: "#",
+          disabled: true
+        },
+        {
+          key: "sales",
+          label: "销售",
+          icon: "XS",
+          href: "#",
+          disabled: true
+        },
+        {
+          key: "system",
+          label: "系统",
+          icon: "XT",
+          href: "#",
+          disabled: true
+        }
+      ],
+      workspaceTabs: [...currentView.workspaceTabs],
+      activeTabKey: currentView.activeTabKey,
+      activeParentKey: currentView.activeParentKey,
+      activeMenuKey: currentView.activeMenuKey,
+      openMenuKeys: new Set(currentView.openMenuKeys || []),
+      isSidebarCollapsed: false
+    };
+
+    const appShell = document.getElementById("app-shell");
+    const sidebarTree = document.getElementById("sidebarTree");
+    const workspaceTabsRoot = document.getElementById("workspaceTabs");
+    const shellContext = document.getElementById("shellContext");
+    const breadcrumbTrail = document.getElementById("breadcrumbTrail");
+    const moduleChip = document.getElementById("moduleChip");
+    const frameTitleElement = document.getElementById("frameTitle");
+    const frameDescriptionElement = document.getElementById("frameDescription");
+    const frameTagElement = document.getElementById("frameTag");
+    const contentFrame = document.getElementById("contentFrame");
+    const toggleButtons = document.querySelectorAll("[data-sidebar-toggle]");
+    const closeTriggers = document.querySelectorAll("[data-close-sidebar]");
+    const compactQuery = window.matchMedia("(max-width: 1360px)");
+    const mobileQuery = window.matchMedia("(max-width: 860px)");
+    let desktopCollapsed = compactQuery.matches;
+
+    function getMenuIcon(iconKey) {
+      if (iconKey === "HM") {
+        return `
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4.5 10.5 12 4.75l7.5 5.75"></path>
+            <path d="M6.75 9.75V19h10.5V9.75"></path>
+          </svg>
+        `;
+      }
+
+      if (iconKey === "SP") {
+        return `
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="5" y="5" width="14" height="14" rx="2"></rect>
+            <path d="M9 9h6"></path>
+            <path d="M9 13h6"></path>
+          </svg>
+        `;
+      }
+
+      if (iconKey === "CG") {
+        return `
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="4.75" y="5.75" width="14.5" height="12.5" rx="2"></rect>
+            <path d="M8 10h8"></path>
+            <path d="M8 14h5"></path>
+          </svg>
+        `;
+      }
+
+      if (iconKey === "CC") {
+        return `
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4.75 8.5 12 5l7.25 3.5L12 12z"></path>
+            <path d="M4.75 8.5V16L12 19l7.25-3V8.5"></path>
+          </svg>
+        `;
+      }
+
+      if (iconKey === "WL") {
+        return `
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4.75 8h9.5v6.5h-9.5z"></path>
+            <path d="M14.25 10.25h2.5l2.5 2.75v1.5h-5z"></path>
+            <circle cx="8" cy="16.75" r="1.5"></circle>
+            <circle cx="17" cy="16.75" r="1.5"></circle>
+          </svg>
+        `;
+      }
+
+      if (iconKey === "XS") {
+        return `
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M6 17.5h12"></path>
+            <path d="M8 15V9"></path>
+            <path d="M12 15V6"></path>
+            <path d="M16 15v-3"></path>
+          </svg>
+        `;
+      }
+
+      if (iconKey === "XT") {
+        return `
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M12 5.5v1.5"></path>
+            <path d="M12 17v1.5"></path>
+            <path d="M18.5 12H17"></path>
+            <path d="M7 12H5.5"></path>
+            <path d="m16.6 7.4-1.05 1.05"></path>
+            <path d="m8.45 15.55-1.05 1.05"></path>
+            <path d="m16.6 16.6-1.05-1.05"></path>
+            <path d="M8.45 8.45 7.4 7.4"></path>
+          </svg>
+        `;
+      }
+
+      return `
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M6 7h12"></path>
+          <path d="M6 12h12"></path>
+          <path d="M6 17h12"></path>
+        </svg>
+      `;
+    }
+
+    function renderShellView() {
+      document.title = currentView.documentTitle;
+      shellContext.textContent = currentView.shellContext;
+      moduleChip.textContent = currentView.moduleChip;
+      frameTitleElement.textContent = currentView.frameTitle;
+      frameDescriptionElement.textContent = currentView.frameDescription;
+      frameTagElement.textContent = currentView.frameTag;
+
+      breadcrumbTrail.innerHTML = currentView.breadcrumb
+        .map((item, index) => (
+          index === currentView.breadcrumb.length - 1
+            ? `<strong>${item}</strong>`
+            : `<span>${item}</span><span>/</span>`
+        ))
+        .join("");
+
+      if (contentFrame) {
+        const frameUrl = new URL(currentView.contentSrc, window.location.href);
+        ["id", "mode", "message", "tab"].forEach((key) => {
+          const value = shellSearchParams.get(key);
+          if (value) {
+            frameUrl.searchParams.set(key, value);
+          }
+        });
+        contentFrame.src = `${frameUrl.pathname}${frameUrl.search}`;
+        contentFrame.title = currentView.contentTitle;
+      }
+    }
+
+    function renderSidebar() {
+      sidebarTree.innerHTML = state.sidebarMenu.map((group) => `
+        ${(() => {
+          const hasChildren = Array.isArray(group.children) && group.children.length > 0;
+          const isCurrent = hasChildren
+            ? group.key === state.activeParentKey || group.children.some((item) => item.key === state.activeMenuKey)
+            : group.key === state.activeParentKey;
+          const isOpen = hasChildren && state.openMenuKeys.has(group.key) && !state.isSidebarCollapsed;
+
+          if (!hasChildren) {
+            return `
+        <div class="menu-group">
+          <a
+            class="menu-parent ${isCurrent ? "is-current" : ""} ${group.disabled ? "is-disabled" : ""}"
+            href="${group.href || "#"}"
+            ${group.disabled ? 'data-disabled="true"' : ""}
+            title="${group.label}"
+          >
+            <span class="menu-icon" aria-hidden="true">${getMenuIcon(group.icon)}</span>
+            <span class="menu-copy">
+              <strong>${group.label}</strong>
+            </span>
+          </a>
+        </div>
+            `;
+          }
+
+          return `
+        <div class="menu-group">
+          <button
+            class="menu-parent ${isCurrent ? "is-current" : ""} ${isOpen ? "is-open" : ""}"
+            type="button"
+            aria-expanded="${isOpen ? "true" : "false"}"
+            data-menu-toggle="${group.key}"
+            title="${group.label}"
+          >
+            <span class="menu-icon" aria-hidden="true">${getMenuIcon(group.icon)}</span>
+            <span class="menu-copy">
+              <strong>${group.label}</strong>
+            </span>
+            <span class="menu-caret">⌄</span>
+          </button>
+          <div class="menu-children ${isOpen ? "is-open" : ""}" aria-hidden="${isOpen ? "false" : "true"}">
+          ${group.children.map((item) => `
+            <a class="menu-child ${state.activeMenuKey === item.key ? "is-active" : ""}" href="${item.href}">
+              ${item.label}
+            </a>
+          `).join("")}
+          </div>
+        </div>
+          `;
+        })()}
+      `).join("");
+
+      sidebarTree.querySelectorAll("[data-menu-toggle]").forEach((button) => {
+        button.addEventListener("click", () => {
+          if (state.isSidebarCollapsed) {
+            return;
+          }
+
+          const key = button.dataset.menuToggle;
+          if (state.openMenuKeys.has(key)) {
+            state.openMenuKeys.delete(key);
+          } else {
+            state.openMenuKeys.add(key);
+          }
+          renderSidebar();
+        });
+      });
+
+      sidebarTree.querySelectorAll('[data-disabled="true"]').forEach((element) => {
+        element.addEventListener("click", (event) => {
+          event.preventDefault();
+        });
+      });
+    }
+
+    function renderTabs() {
+      workspaceTabsRoot.innerHTML = state.workspaceTabs.map((tab) => `
+        <a
+          class="tab-link ${state.activeTabKey === tab.key ? "is-active" : ""}"
+          href="${tab.href}"
+        >
+          <span>${tab.label}</span>
+          <span class="tab-meta">${tab.meta}</span>
+          <span class="tab-close">×</span>
+        </a>
+      `).join("");
+    }
+
+    function updateToggleState() {
+      const expanded = mobileQuery.matches
+        ? appShell.classList.contains("sidebar-open")
+        : !appShell.classList.contains("is-collapsed");
+
+      toggleButtons.forEach((button) => {
+        button.setAttribute("aria-expanded", String(expanded));
+      });
+    }
+
+    function syncLayout() {
+      appShell.classList.toggle("is-mobile", mobileQuery.matches);
+
+      if (mobileQuery.matches) {
+        appShell.classList.add("is-collapsed");
+        appShell.classList.remove("sidebar-open");
+      } else {
+        appShell.classList.remove("sidebar-open");
+        appShell.classList.toggle("is-collapsed", desktopCollapsed);
+      }
+
+      state.isSidebarCollapsed = !mobileQuery.matches && appShell.classList.contains("is-collapsed");
+      renderSidebar();
+      updateToggleState();
+    }
+
+    toggleButtons.forEach((button) => {
+      button.addEventListener("click", () => {
+        if (mobileQuery.matches) {
+          appShell.classList.toggle("sidebar-open");
+        } else {
+          desktopCollapsed = !appShell.classList.contains("is-collapsed");
+          appShell.classList.toggle("is-collapsed", desktopCollapsed);
+        }
+
+        state.isSidebarCollapsed = !mobileQuery.matches && appShell.classList.contains("is-collapsed");
+        renderSidebar();
+        updateToggleState();
+      });
+    });
+
+    closeTriggers.forEach((button) => {
+      button.addEventListener("click", () => {
+        appShell.classList.remove("sidebar-open");
+        updateToggleState();
+      });
+    });
+
+    compactQuery.addEventListener("change", (event) => {
+      if (!mobileQuery.matches) {
+        desktopCollapsed = event.matches;
+        syncLayout();
+      }
+    });
+
+    mobileQuery.addEventListener("change", () => {
+      syncLayout();
+    });
+
+    renderShellView();
+    renderSidebar();
+    renderTabs();
+    syncLayout();
+  </script>
+</body>
+</html>

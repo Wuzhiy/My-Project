@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>调拨收货 Demo</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%230EA5E9'/%3E%3Cpath d='M16 34h32v12H16zm4-16h24v10H20z' fill='white'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../../../assets/styles/ui-foundation.css">
+  <style>
+    :root {
+      --page-bg: #f5f7fb;
+      --card-radius: 16px;
+      --card-shadow: 0 8px 28px rgba(15, 23, 42, 0.05);
+      --line-min-width: 1080px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at top right, rgba(14, 165, 233, 0.08), transparent 18%),
+        var(--page-bg);
+      color: var(--text-primary);
+      font-family: var(--font-family-base);
+    }
+
+    button,
+    input,
+    textarea {
+      font: inherit;
+    }
+
+    .page {
+      padding: 20px 20px 120px;
+    }
+
+    .page-header,
+    .header-main,
+    .summary-row,
+    .card-head,
+    .sticky-actions,
+    .sticky-actions-right,
+    .field-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .page-header {
+      margin-bottom: 14px;
+    }
+
+    .back-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      height: 36px;
+      padding: 0 14px;
+      border: 1px solid rgba(148, 163, 184, 0.24);
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.82);
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: 160ms ease;
+    }
+
+    .back-link:hover {
+      color: var(--text-primary);
+      border-color: rgba(14, 165, 233, 0.28);
+      box-shadow: 0 6px 20px rgba(14, 165, 233, 0.1);
+    }
+
+    .header-main {
+      justify-content: space-between;
+      width: 100%;
+      align-items: flex-start;
+    }
+
+    .header-copy {
+      display: grid;
+      gap: 6px;
+    }
+
+    .header-copy h1 {
+      margin: 0;
+      font-size: 28px;
+      line-height: 1.18;
+      letter-spacing: -0.02em;
+    }
+
+    .header-copy p {
+      margin: 0;
+      color: var(--text-secondary);
+      font-size: var(--font-size-13);
+    }
+
+    .message-box {
+      display: none;
+      margin-bottom: 12px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid rgba(16, 185, 129, 0.18);
+      background: rgba(236, 253, 245, 0.96);
+      color: #0f766e;
+      font-size: var(--font-size-13);
+      line-height: 1.5;
+    }
+
+    .message-box.is-visible {
+      display: block;
+    }
+
+    .message-box.is-warning {
+      border-color: rgba(245, 158, 11, 0.22);
+      background: rgba(255, 251, 235, 0.96);
+      color: #9a6700;
+    }
+
+    .card {
+      margin-bottom: 12px;
+      background: rgba(255, 255, 255, 0.96);
+      border: 1px solid rgba(226, 232, 240, 0.9);
+      border-radius: var(--card-radius);
+      box-shadow: var(--card-shadow);
+    }
+
+    .summary-card,
+    .section-card {
+      padding: 16px 18px 18px;
+    }
+
+    .summary-box {
+      flex: 1 1 0;
+      min-width: 170px;
+      padding: 14px;
+      border-radius: 14px;
+      background: rgba(248, 250, 252, 0.92);
+      border: 1px solid rgba(226, 232, 240, 0.86);
+      display: grid;
+      gap: 6px;
+    }
+
+    .summary-box span {
+      color: var(--text-secondary);
+      font-size: var(--font-size-12);
+    }
+
+    .summary-box strong {
+      font-size: 22px;
+      letter-spacing: -0.02em;
+    }
+
+    .summary-box em {
+      color: var(--text-secondary);
+      font-style: normal;
+      font-size: var(--font-size-12);
+    }
+
+    .card-head {
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+
+    .card-head h2 {
+      margin: 0;
+      font-size: 17px;
+      line-height: 1.2;
+    }
+
+    .card-head p {
+      margin: 0;
+      color: var(--text-secondary);
+      font-size: var(--font-size-12);
+    }
+
+    .warn-box {
+      padding: 14px;
+      border-radius: 14px;
+      background: rgba(255, 251, 235, 0.96);
+      border: 1px solid rgba(245, 158, 11, 0.22);
+      color: #9a6700;
+      display: grid;
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+
+    .table-shell {
+      overflow-x: auto;
+      padding-bottom: 6px;
+    }
+
+    table {
+      width: 100%;
+      min-width: var(--line-min-width);
+      border-collapse: separate;
+      border-spacing: 0;
+      table-layout: fixed;
+    }
+
+    thead {
+      background: #fbfcfe;
+    }
+
+    th,
+    td {
+      padding: 0 12px;
+      border-bottom: 1px solid #edf1f6;
+      text-align: left;
+      white-space: nowrap;
+      vertical-align: middle;
+    }
+
+    th {
+      height: 40px;
+      color: var(--text-secondary);
+      font-size: 12px;
+      font-weight: var(--font-weight-semibold);
+    }
+
+    td {
+      height: 60px;
+      font-size: 13px;
+      color: #273246;
+      background: var(--bg-container);
+    }
+
+    th.number,
+    td.number {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      font-family: var(--font-family-mono);
+    }
+
+    .sku-cell {
+      display: grid;
+      gap: 4px;
+    }
+
+    .sku-cell span,
+    .field-hint,
+    .table-note {
+      color: var(--text-secondary);
+      font-size: var(--font-size-12);
+    }
+
+    .table-input,
+    .textarea {
+      width: 100%;
+      min-width: 0;
+      height: 36px;
+      padding: 0 12px;
+      border: 1px solid var(--border-default);
+      border-radius: 8px;
+      background: var(--bg-container);
+      color: var(--text-primary);
+      outline: none;
+      transition: 160ms ease;
+      font-size: var(--font-size-13);
+    }
+
+    .table-input:focus,
+    .textarea:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px var(--focus-ring);
+    }
+
+    .textarea {
+      min-height: 96px;
+      padding: 10px 12px;
+      resize: vertical;
+    }
+
+    .line-status {
+      display: inline-flex;
+      align-items: center;
+      min-height: 24px;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px 12px;
+    }
+
+    .field {
+      display: grid;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .field.is-span-2 {
+      grid-column: 1 / -1;
+    }
+
+    .field label {
+      color: var(--text-secondary);
+      font-size: var(--font-size-12);
+      font-weight: var(--font-weight-medium);
+    }
+
+    .sticky-actions {
+      position: fixed;
+      left: 20px;
+      right: 20px;
+      bottom: 20px;
+      justify-content: space-between;
+      padding: 14px 16px;
+      border-radius: 16px;
+      background: rgba(15, 23, 42, 0.92);
+      color: rgba(255, 255, 255, 0.92);
+      box-shadow: 0 12px 36px rgba(15, 23, 42, 0.22);
+    }
+
+    .sticky-actions-right {
+      justify-content: flex-end;
+    }
+
+    .sticky-note {
+      color: rgba(255, 255, 255, 0.72);
+      font-size: var(--font-size-12);
+    }
+
+    .ds-button-primary,
+    .ds-button-secondary {
+      height: 36px;
+      border-radius: 8px;
+      padding: 0 14px;
+      font-size: var(--font-size-13);
+    }
+
+    @media (max-width: 960px) {
+      .form-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .sticky-actions {
+        left: 16px;
+        right: 16px;
+        bottom: 16px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <section class="page-header">
+      <button class="back-link" id="backButton" type="button">← 返回调拨详情</button>
+      <div class="header-main">
+        <div class="header-copy">
+          <h1 id="pageTitle">调拨收货</h1>
+          <p id="pageSubtitle">按明细录入本次收货数量，系统自动累计已收数量并回写整单进度。</p>
+        </div>
+        <div class="sticky-actions-right" id="pageHeaderActions"></div>
+      </div>
+    </section>
+
+    <section class="message-box" id="messageBox" aria-live="polite"></section>
+
+    <section class="card summary-card">
+      <div class="summary-row" id="summaryRow"></div>
+    </section>
+
+    <section class="card section-card">
+      <div class="card-head">
+        <div>
+          <h2 id="lineSectionTitle">本次收货明细</h2>
+          <p id="lineSectionDesc">本次录入数量仅影响“累计已收数量”，不直接修改计划调拨数量。</p>
+        </div>
+      </div>
+      <div class="warn-box" id="warnBox"></div>
+      <div class="table-shell">
+        <table>
+          <thead>
+            <tr>
+              <th style="width:140px;" id="lineHeadSku">SKU</th>
+              <th style="width:220px;" id="lineHeadProductName">商品名称</th>
+              <th style="width:92px;" class="number" id="lineHeadPlanQty">计划调拨</th>
+              <th style="width:92px;" class="number" id="lineHeadReceivedQty">累计已收</th>
+              <th style="width:92px;" class="number" id="lineHeadPendingQty">剩余待收</th>
+              <th style="width:120px;" class="number" id="editableHead">本次收货</th>
+              <th style="width:110px;" id="lineHeadStatus">行状态</th>
+            </tr>
+          </thead>
+          <tbody id="lineBody"></tbody>
+        </table>
+      </div>
+      <div class="table-note" id="tableNote" style="margin-top:12px;"></div>
+    </section>
+
+    <section class="card section-card">
+      <div class="card-head">
+        <div>
+          <h2 id="formTitle">完成信息</h2>
+          <p id="formSubtitle">记录收货批次说明、执行人和备注信息，便于后续追溯。</p>
+        </div>
+      </div>
+      <div class="form-grid">
+        <div class="field">
+          <label for="operatorInput">操作人</label>
+          <input class="table-input" id="operatorInput" type="text" value="仓储主管">
+        </div>
+        <div class="field">
+          <label for="batchInput" id="batchLabel">收货批次说明</label>
+          <input class="table-input" id="batchInput" type="text" value="第三批到仓收货">
+        </div>
+        <div class="field is-span-2">
+          <label for="remarkInput" id="remarkLabel">备注</label>
+          <textarea class="textarea" id="remarkInput">本次回传来自 WMS，同步后需继续关注剩余尾货到仓情况。</textarea>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <section class="sticky-actions">
+    <div>
+      <strong id="stickyTitle">待提交本次收货</strong>
+      <div class="sticky-note" id="stickyNote">保存后将回写累计已收数量，并自动刷新列表页和详情页的进度展示。</div>
+    </div>
+    <div class="sticky-actions-right">
+      <button class="ds-button-secondary" id="cancelButton" type="button">取消</button>
+      <button class="ds-button-primary" id="submitButton" type="button">确认提交</button>
+    </div>
+  </section>
+
+  <script src="./transfer-order-store.js"></script>
+  <script src="../../../assets/scripts/list-page-config-runtime.js"></script>
+  <script src="../../../assets/scripts/page-config-helper.js"></script>
+  <script src="../../../assets/scripts/page-feedback-helper.js"></script>
+  <script>
+    const searchParams = new URLSearchParams(window.location.search);
+    const fallbackOrder = window.TransferOrderStore.getOrders().find((item) => item.documentStatus === "PENDING_TRANSFER") || window.TransferOrderStore.getOrders()[0];
+    const currentId = searchParams.get("id") || fallbackOrder.transferNo;
+    const mode = searchParams.get("mode") || "receive";
+    const order = window.TransferOrderStore.getOrderById(currentId) || fallbackOrder;
+    const numberFormatter = new Intl.NumberFormat("zh-CN");
+    const messageBoxController = window.PageFeedbackHelper.init({
+      selector: "#messageBox"
+    });
+
+    function formatNumber(value) {
+      return numberFormatter.format(value);
+    }
+
+    function pendingQty(line) {
+      return Math.max(line.planQty - line.receivedQty, 0);
+    }
+
+    function navigateToShellView(view, params = {}) {
+      const url = new URL(`../../../examples/system/erp-shell.html?view=${view}`, window.location.href);
+      Object.entries(params).forEach(([key, value]) => {
+        if (value !== undefined && value !== null && value !== "") {
+          url.searchParams.set(key, value);
+        }
+      });
+
+      const nextUrl = `${url.pathname}${url.search}`;
+      try {
+        if (window.top && window.top !== window) {
+          window.top.location.href = nextUrl;
+          return;
+        }
+      } catch (error) {
+        // Ignore cross-frame access errors in local preview mode.
+      }
+      window.location.href = nextUrl;
+    }
+
+    function renderSummary() {
+      const summaryRow = document.getElementById("summaryRow");
+      const remaining = order.lines.reduce((sum, line) => sum + pendingQty(line), 0);
+      const cards = [
+        { label: "调拨单号", value: order.transferNo, desc: `${order.fromWarehouse} → ${order.toWarehouse}` },
+        { label: "调拨总数量", value: formatNumber(order.transferQty), desc: "明细计划调拨数量汇总" },
+        { label: "累计已收", value: formatNumber(order.receivedQty), desc: `剩余待收 ${formatNumber(remaining)}` },
+        { label: "预计到货日", value: order.expectedArrivalDate, desc: mode === "complete" ? "当前执行结束到货" : "当前执行分批收货" }
+      ];
+
+      summaryRow.innerHTML = cards.map((card) => `
+        <article class="summary-box">
+          <span>${card.label}</span>
+          <strong>${card.value}</strong>
+          <em>${card.desc}</em>
+        </article>
+      `).join("");
+    }
+
+    function renderLines() {
+      const lineBody = document.getElementById("lineBody");
+      lineBody.innerHTML = order.lines.map((line, index) => {
+        const remain = pendingQty(line);
+        const defaultValue = mode === "complete" ? remain : (index === 0 ? Math.min(remain, Math.ceil(remain / 2)) : 0);
+        const statusMeta = remain === 0
+          ? { label: "已收齐", className: "is-completed" }
+          : line.receivedQty > 0
+            ? { label: "待补收", className: "is-processing" }
+            : { label: "待首次收货", className: "is-draft" };
+
+        return `
+          <tr>
+            <td>
+              <div class="sku-cell">
+                <strong>${line.sku}</strong>
+                <span>库存主单位：件</span>
+              </div>
+            </td>
+            <td>${line.name}</td>
+            <td class="number">${formatNumber(line.planQty)}</td>
+            <td class="number">${formatNumber(line.receivedQty)}</td>
+            <td class="number">${formatNumber(remain)}</td>
+            <td class="number">
+              <input
+                class="table-input"
+                data-input-index="${index}"
+                type="number"
+                min="0"
+                max="${remain}"
+                value="${defaultValue}"
+                ${mode === "complete" ? "readonly" : ""}
+              >
+            </td>
+            <td><span class="ds-tag ${statusMeta.className}">${statusMeta.label}</span></td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function syncModeCopy() {
+      const isCompleteMode = mode === "complete";
+      document.title = `${order.transferNo} - ${isCompleteMode ? "结束到货" : "调拨收货"} Demo`;
+      document.getElementById("pageTitle").textContent = isCompleteMode ? "结束到货" : "调拨收货";
+      document.getElementById("pageSubtitle").textContent = isCompleteMode
+        ? "按当前剩余待收数量确认结束到货，并记录结束原因，单据将按实收数量完结。"
+        : "按明细录入本次收货数量，系统自动累计已收数量并回写整单进度。";
+      document.getElementById("lineSectionTitle").textContent = isCompleteMode ? "剩余待收明细" : "本次收货明细";
+      document.getElementById("editableHead").textContent = isCompleteMode ? "本次关闭数量" : "本次收货";
+      document.getElementById("formTitle").textContent = isCompleteMode ? "结束到货信息" : "收货信息";
+      document.getElementById("formSubtitle").textContent = isCompleteMode
+        ? "记录结束原因和处理人，便于审计“为何未继续等待尾货”。"
+        : "记录收货批次说明、执行人和备注信息，便于后续追溯。";
+      document.getElementById("batchLabel").textContent = isCompleteMode ? "结束原因简述" : "收货批次说明";
+      document.getElementById("remarkLabel").textContent = isCompleteMode ? "结束说明" : "备注";
+      document.getElementById("stickyTitle").textContent = isCompleteMode ? "待提交结束到货" : "待提交本次收货";
+      document.getElementById("stickyNote").textContent = isCompleteMode
+        ? "提交后单据主状态和到货状态都将进入已完成，剩余待收数量不再继续等待。"
+        : "保存后将回写累计已收数量，并自动刷新列表页和详情页的进度展示。";
+      document.getElementById("submitButton").textContent = isCompleteMode ? "确认结束到货" : "确认提交";
+      document.getElementById("warnBox").innerHTML = isCompleteMode
+        ? `<strong>结束到货规则</strong><span>仅建议在部分到货且确认尾货不再继续接收时使用。执行后单据将按实收数量完成，并保留结束原因。</span>`
+        : `<strong>分批收货规则</strong><span>本次录入数量不能超过剩余待收数量，提交后仅增加累计已收数量，不影响计划调拨数量。</span>`;
+      document.getElementById("batchInput").value = isCompleteMode ? "运输异常，尾货不再继续接收" : "第三批到仓收货";
+      document.getElementById("remarkInput").value = isCompleteMode
+        ? "与仓储主管确认后按实收数量结束到货，剩余尾货转异常跟进。"
+        : "本次回传来自 WMS，同步后需继续关注剩余尾货到仓情况。";
+      document.getElementById("tableNote").textContent = isCompleteMode
+        ? "结束到货模式下默认关闭全部剩余待收数量，你也可以据实际情况修改本次关闭数量。"
+        : "建议每次收货后保留收货批次说明，便于追踪多批次到仓记录。";
+    }
+
+    function submit() {
+      const values = Array.from(document.querySelectorAll("[data-input-index]")).map((input) => Number(input.value || 0));
+      const total = values.reduce((sum, value) => sum + value, 0);
+      const operator = document.getElementById("operatorInput").value.trim() || "仓储主管";
+      const batch = document.getElementById("batchInput").value.trim();
+      const remark = document.getElementById("remarkInput").value.trim();
+
+      if (total <= 0) {
+        messageBoxController.show(
+          mode === "complete" ? "请至少填写 1 件需要关闭的剩余数量。" : "请至少填写 1 件本次收货数量。",
+          "warning"
+        );
+        return;
+      }
+
+      const updatedOrder = window.TransferOrderStore.applyReceipt({
+        id: order.transferNo,
+        mode,
+        lineValues: values,
+        operator,
+        batch,
+        remark
+      });
+
+      const message = mode === "complete"
+        ? `调拨单 ${order.transferNo} 已结束到货，详情页和列表页已按最新状态刷新。`
+        : `调拨单 ${order.transferNo} 收货已提交，累计已收数量已同步更新。`;
+      navigateToShellView("transferOrderDetail", {
+        id: updatedOrder.transferNo,
+        message
+      });
+    }
+
+    function init() {
+      syncModeCopy();
+      renderSummary();
+      renderLines();
+
+      document.getElementById("backButton").addEventListener("click", () => {
+        navigateToShellView("transferOrderDetail", { id: order.transferNo });
+      });
+
+      document.getElementById("cancelButton").addEventListener("click", () => {
+        navigateToShellView("transferOrderDetail", { id: order.transferNo });
+      });
+
+      document.getElementById("submitButton").addEventListener("click", submit);
+    }
+
+    init();
+
+    window.PageConfigHelper.init({
+      pageKey: "transfer-order-receipt",
+      buttonContainerSelector: "#pageHeaderActions",
+      title: "字段配置",
+      subtitle: "修改页头、收货表单、底部按钮和表头文案后，页面会立即展示新的配置结果。",
+      sections: [
+        {
+          title: "页面头部",
+          description: "维护返回按钮和页面头部文案。",
+          fields: [
+            { key: "backButton", label: "返回按钮", selector: "#backButton" },
+            { key: "pageTitle", label: "页面标题", selector: "#pageTitle" },
+            { key: "pageSubtitle", label: "页面说明", selector: "#pageSubtitle" }
+          ]
+        },
+        {
+          title: "收货区块",
+          description: "维护明细区、表单区和字段标签。",
+          fields: [
+            { key: "lineSectionTitle", label: "明细区标题", selector: "#lineSectionTitle" },
+            { key: "lineSectionDesc", label: "明细区说明", selector: "#lineSectionDesc" },
+            { key: "formTitle", label: "表单区标题", selector: "#formTitle" },
+            { key: "formSubtitle", label: "表单区说明", selector: "#formSubtitle" },
+            { key: "batchLabel", label: "批次说明字段", selector: "#batchLabel" },
+            { key: "remarkLabel", label: "备注字段", selector: "#remarkLabel" }
+          ]
+        },
+        {
+          title: "表头与底部动作",
+          description: "维护明细表头和底部提交动作文案。",
+          fields: [
+            { key: "lineHeadSku", label: "表头：SKU", selector: "#lineHeadSku" },
+            { key: "lineHeadProductName", label: "表头：商品名称", selector: "#lineHeadProductName" },
+            { key: "lineHeadPlanQty", label: "表头：计划调拨", selector: "#lineHeadPlanQty" },
+            { key: "lineHeadReceivedQty", label: "表头：累计已收", selector: "#lineHeadReceivedQty" },
+            { key: "lineHeadPendingQty", label: "表头：剩余待收", selector: "#lineHeadPendingQty" },
+            { key: "editableHead", label: "表头：本次收货/关闭数量", selector: "#editableHead" },
+            { key: "lineHeadStatus", label: "表头：行状态", selector: "#lineHeadStatus" },
+            { key: "stickyTitle", label: "底部提示标题", selector: "#stickyTitle" },
+            { key: "stickyNote", label: "底部提示说明", selector: "#stickyNote" },
+            { key: "cancelButton", label: "取消按钮", selector: "#cancelButton" },
+            { key: "submitButton", label: "提交按钮", selector: "#submitButton" }
+          ]
+        }
+      ]
+    });
+  </script>
+</body>
+</html>
